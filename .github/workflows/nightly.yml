@@ -97,13 +97,13 @@ jobs:
           path: src
           fetch-depth: 0
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@7cfb2298bd4bcdb13f92c3651bfc8377fc30c7ed
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@2a63db92f5f04c45a3e512978aa65ad78ad143f0
         with:
           toolchain: pinned
           targets: ${{ matrix.triple }}
           working-directory: src
           cache-key: nightly-${{ matrix.arch }}
-      - uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@7cfb2298bd4bcdb13f92c3651bfc8377fc30c7ed
+      - uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@2a63db92f5f04c45a3e512978aa65ad78ad143f0
         with:
           tools: cargo-generate-rpm@0.21.1
       - name: Version, build, rpm (the binary comes from this job only)
@@ -172,13 +172,13 @@ jobs:
           pattern: nightly-*
           merge-multiple: true
           path: dist
-      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@7cfb2298bd4bcdb13f92c3651bfc8377fc30c7ed
+      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@2a63db92f5f04c45a3e512978aa65ad78ad143f0
         with:
           mode: packages
           directory: dist
           private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.GPG_PASSPHRASE }}
-      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@7cfb2298bd4bcdb13f92c3651bfc8377fc30c7ed
+      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@2a63db92f5f04c45a3e512978aa65ad78ad143f0
         with:
           mode: detached
           directory: dist
