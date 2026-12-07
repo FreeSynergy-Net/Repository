@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ $KEY_REF =~ ^[0-9a-f]{40}$ ]] || { echo "::error::key_ref must be a full commit SHA"; exit 1; }
-          gh api "repos/FreeSynergy-Net/fs-release/contents/release-signing-key.asc?ref=$KEY_REF" --jq .content | base64 -d > "$RUNNER_TEMP/key.asc"
+          gh api "repos/FreeSynergy-Net/fs-tool-release/contents/release-signing-key.asc?ref=$KEY_REF" --jq .content | base64 -d > "$RUNNER_TEMP/key.asc"
       - name: Fetch signed .deb files (3 newest releases per repo and suite) and build the unsigned trees (all architectures)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -101,14 +101,14 @@ jobs:
         run: |
           set -euo pipefail
           [[ $KEY_REF =~ ^[0-9a-f]{40}$ ]] || { echo "::error::key_ref must be a full commit SHA"; exit 1; }
-          gh api "repos/FreeSynergy-Net/fs-release/contents/release-signing-key.asc?ref=$KEY_REF" --jq .content | base64 -d > "$RUNNER_TEMP/raw.asc"
+          gh api "repos/FreeSynergy-Net/fs-tool-release/contents/release-signing-key.asc?ref=$KEY_REF" --jq .content | base64 -d > "$RUNNER_TEMP/raw.asc"
           scripts/pubkey.sh "$RUNNER_TEMP/raw.asc" "$KEY_FPR" "$RUNNER_TEMP/key.asc"
       - name: Build fs-blueprint at the pinned fs-release commit (toolchain = RUST_VERSION of that commit)
         run: |
           set -euo pipefail
-          rv=$(curl -fsSL "https://raw.githubusercontent.com/FreeSynergy-Net/fs-release/$BLUEPRINT_SHA/RUST_VERSION" | tr -d '[:space:]')
+          rv=$(curl -fsSL "https://raw.githubusercontent.com/FreeSynergy-Net/fs-tool-release/$BLUEPRINT_SHA/RUST_VERSION" | tr -d '[:space:]')
           rustup toolchain install "$rv" --profile minimal
-          cargo "+$rv" install --git https://github.com/FreeSynergy-Net/fs-release --rev "$BLUEPRINT_SHA" fs-blueprint --locked --root "$RUNNER_TEMP/bp"
+          cargo "+$rv" install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$BLUEPRINT_SHA" fs-blueprint --locked --root "$RUNNER_TEMP/bp"
       - name: Make freesynergy-release (unsigned; the Pages address is the real one)
         run: |
           set -euo pipefail
@@ -249,7 +249,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ $KEY_REF =~ ^[0-9a-f]{40}$ ]] || { echo "::error::key_ref must be a full commit SHA"; exit 1; }
-          gh api "repos/FreeSynergy-Net/fs-release/contents/release-signing-key.asc?ref=$KEY_REF" --jq .content | base64 -d > "$RUNNER_TEMP/raw.asc"
+          gh api "repos/FreeSynergy-Net/fs-tool-release/contents/release-signing-key.asc?ref=$KEY_REF" --jq .content | base64 -d > "$RUNNER_TEMP/raw.asc"
           scripts/pubkey.sh "$RUNNER_TEMP/raw.asc" "$KEY_FPR" "$RUNNER_TEMP/key.asc"
           scripts/pubkey.sh "$RUNNER_TEMP/raw.asc" "$KEY_FPR" rpm-tree/rpm/RPM-GPG-KEY-freesynergy
           scripts/verify-repomd.sh rpm-tree/rpm/RPM-GPG-KEY-freesynergy "$KEY_FPR" rpm-tree/rpm/stable/repodata/repomd.xml rpm-tree/rpm/stable/repodata/repomd.xml.asc || { echo "::error::repomd signature check failed"; exit 1; }
