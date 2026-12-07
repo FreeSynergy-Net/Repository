@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shape of the signing workflows (check.yml). Usage: check-key-jobs.sh WORKFLOW.yml [GATE_JOB]
 # Rules: exactly ONE job uses secrets.GPG_*; it is in environment apt-signing; no other job names apt-signing; inside the key job there is no
-# `cargo install`, no createrepo_rs, no `uses:` except actions/* and FreeSynergy-Net/fs-release/, no curl|sh. With GATE_JOB: job `deploy` lists it in `needs`.
+# `cargo install`, no createrepo_rs, no `uses:` except actions/* and FreeSynergy-Net/fs-tool-release/, no curl|sh. With GATE_JOB: job `deploy` lists it in `needs`.
 # Threat model (honest): this protects against MISTAKES (VERSEHEN), not against someone who can change the workflow, the toolchain or the scripts (they can change this check too).
 set -euo pipefail
 wf=${1:?usage: check-key-jobs.sh WORKFLOW.yml [GATE_JOB]}; gate=${2:-}
@@ -20,7 +20,7 @@ awk -v gate="$gate" '
   /secrets\.GPG_/ {key[job]=1}
   /apt-signing/ {env[job]=1}
   /cargo install|createrepo_rs|(curl|wget)[^|]*\|[ ]*(sudo[ ]+(-[A-Za-z]+[ ]+)*)?(ba|z)?sh/ {bad[job]=bad[job] " [" $0 "]"}
-  /^[ ]*(- )?uses:/ {u=$0; sub(/.*uses:[ ]*/, "", u); if (u !~ /^(actions\/|FreeSynergy-Net\/fs-release\/)/) bad[job]=bad[job] " [uses " u "]"}
+  /^[ ]*(- )?uses:/ {u=$0; sub(/.*uses:[ ]*/, "", u); if (u !~ /^(actions\/|FreeSynergy-Net\/fs-tool-release\/)/) bad[job]=bad[job] " [uses " u "]"}
   /^    needs:/ && job=="deploy" {dn=dn $0}
   END {
     for (j in key) {n++; k=j}
