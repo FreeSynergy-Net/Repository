@@ -4,7 +4,7 @@
 # because a Pages deploy replaces the whole site.
 # Pins: all actions by commit SHA, each checked against its tag with gh api on 2026-11-23 (annotated tags dereferenced). No placeholder is left.
 # APT signing: the fs-release action sign-apt is NOT merged in fs-release (not on main, in no tag; v0.0.7 does not contain it), so it is not used: job sign calls scripts/sign-apt.sh itself (temporary GNUPGHOME, same pattern as the rpm jobs).
-# rpm channel: ONE channel rpm/stable = all version-tagged releases and pre-releases (never an untagged build). sign: packages -> index (createrepo_c) -> repomd.xml -> site; rpm-index-gate then checks the index with createrepo_rs.
+# rpm channel: the repos of data/rpm-repos.txt are always in the run and must each yield a .rpm (scripts/check-repos.sh; a package never drops out silently). ONE channel rpm/stable = all version-tagged releases and pre-releases (never an untagged build). sign: packages -> index (createrepo_c) -> repomd.xml -> site; rpm-index-gate then checks the index with createrepo_rs.
 # freesynergy-release: job release-pkg builds it (no secrets, fs-blueprint at BLUEPRINT_SHA), release-check checks it (no secrets), sign signs it and puts it at rpm/freesynergy-release.noarch.rpm (also in rpm/stable).
 # Version of freesynergy-release = fs-blueprint version; when the key, the Pages URL or the repo file changes, --pkg-version MUST be raised in job release-pkg.
 # freesynergy-filesystem (INST-5): built by job release-pkg next to it (same pinned fs-blueprint, `package filesystem`), checked by release-check (scripts/check-filesystem-pkg.sh: exactly the six shared folders, unowned-dirs.sh empty), signed by sign (sha256 compared), lies in rpm/stable so dnf resolves `Requires: freesynergy-filesystem`.
@@ -72,8 +72,12 @@ jobs:
           FETCH_EXT: rpm
         run: |
           set -euo pipefail
-          read -r -a repos <<< "$REPOS"
-          scripts/fetch-releases.sh all rpms/stable "$RUNNER_TEMP/key.asc" "$KEY_FPR" "${repos[@]}"   # only tags v<digit>... (tested: scripts/test_fetch.sh)
+          # the channel is rebuilt from THIS run only, so the repos of data/rpm-repos.txt are ALWAYS fetched (the input may only add) and each must yield a signed .rpm, else the run fails: nothing drops out silently
+          read -r -a repos <<< "$REPOS $(scripts/check-repos.sh list data/rpm-repos.txt | paste -sd' ')"
+          mapfile -t repos < <(printf '%s\n' "${repos[@]}" | awk 'NF && !seen[$0]++')
+          for r in "${repos[@]}"; do [[ $r =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad repo name: $r"; exit 1; }; done
+          scripts/fetch-releases.sh all rpms/stable "$RUNNER_TEMP/key.asc" "$KEY_FPR" "${repos[@]}" | tee "$RUNNER_TEMP/fetch-rpm.log"   # only tags v<digit>... (tested: scripts/test_fetch.sh)
+          scripts/check-repos.sh taken data/rpm-repos.txt "$RUNNER_TEMP/fetch-rpm.log"
           echo stable > rpms/CHANNELS   # marker: rpm-src always exists, also when no repo has a .rpm (the apt part must not fail for that)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
