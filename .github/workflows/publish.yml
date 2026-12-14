@@ -75,7 +75,7 @@ jobs:
           # the channel is rebuilt from THIS run only, so the repos of data/rpm-repos.txt are ALWAYS fetched (the input may only add) and each must yield a signed .rpm, else the run fails: nothing drops out silently
           read -r -a repos <<< "$REPOS $(scripts/check-repos.sh list data/rpm-repos.txt | paste -sd' ')"
           mapfile -t repos < <(printf '%s\n' "${repos[@]}" | awk 'NF && !seen[$0]++')
-          for r in "${repos[@]}"; do [[ $r =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad repo name: $r"; exit 1; }; done
+          for r in "${repos[@]}"; do [[ $r =~ ^fs-[a-z0-9-]+$ ]] || { echo "::error::bad repo name: $r"; exit 1; }; done
           scripts/fetch-releases.sh all rpms/stable "$RUNNER_TEMP/key.asc" "$KEY_FPR" "${repos[@]}" | tee "$RUNNER_TEMP/fetch-rpm.log"   # only tags v<digit>... (tested: scripts/test_fetch.sh)
           scripts/check-repos.sh taken data/rpm-repos.txt "$RUNNER_TEMP/fetch-rpm.log"
           echo stable > rpms/CHANNELS   # marker: rpm-src always exists, also when no repo has a .rpm (the apt part must not fail for that)
