@@ -27,6 +27,8 @@ jobs:
           scripts/test_check_key_jobs.sh
       - name: Red test fetch-releases (tagged releases and pre-releases in, the untagged nightly never)
         run: scripts/test_fetch.sh
+      - name: Red test check-repos (a repo of data/rpm-repos.txt without a package fails and is named)
+        run: scripts/test_check_repos.sh
       - name: Self-test (retention, build, sign, verify, counter-checks)
         run: |
           set -euo pipefail

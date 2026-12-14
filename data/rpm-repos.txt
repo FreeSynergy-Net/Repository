@@ -1,0 +1,17 @@
+# The repos whose packages MUST stay in the rpm channel `rpm/stable` (one name per line; the ONE source of truth, no copy elsewhere).
+# publish.yml rebuilds the channel from the repos of the run only, so a repo missing here or in the run would silently disappear from it.
+# A run fails loudly when a repo of this file is not in the run, or when a repo of this file yields no signed .rpm.
+# To drop a repo on purpose, remove its line in a reviewed pull request, with the reason in the commit message.
+fs-kernel-starter
+fs-settings
+fs-module-setting
+fs-module-catalog
+fs-module-packages
+fs-module-person
+fs-module-event
+fs-module-planning
+fs-module-group
+fs-calendars
+fs-tasks
+fs-people
+fs-groups
