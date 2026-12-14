@@ -8,7 +8,7 @@ set -euo pipefail
 mode=${1:-}; list=${2:-}
 [[ -f $list ]] || { echo "usage: check-repos.sh taken|list LISTFILE ..." >&2; exit 2; }
 mapfile -t must < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$list" | grep -E '.' || true)
-for r in "${must[@]}"; do [[ $r =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad repo name in $list: $r" >&2; exit 2; }; done
+for r in "${must[@]}"; do [[ $r =~ ^fs-[a-z0-9-]+$ ]] || { echo "::error::bad repo name in $list: $r" >&2; exit 2; }; done
 case $mode in
   list) printf '%s\n' "${must[@]}" ;;
   taken)

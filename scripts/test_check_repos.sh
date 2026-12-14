@@ -13,4 +13,8 @@ printf 'taken: fs-a v1 x.rpm\ntaken: fs-cc v1 z.rpm\nnote: fs-b v1 has no .rpm\n
 out=$("$here/check-repos.sh" taken "$w/list" "$w/log"); rc=$?
 [[ $rc == 1 && $out == *"fs-b yielded no"* && $out == *"fs-c yielded no"* ]] && ok "taken: repos without a package fail and are named" || bad "taken: missing (rc=$rc)"
 "$here/check-repos.sh" list "$w/none" > /dev/null 2>&1; [[ $? == 2 ]] && ok "a missing list file is a usage error" || bad "usage"
+printf 'fs-a\nfs.b\n' > "$w/badlist"
+out=$("$here/check-repos.sh" list "$w/badlist" 2>&1); rc=$?
+[[ $rc == 2 && $out == *"bad repo name"* ]] && ok "a name with a dot (a grep wildcard) is refused" || bad "bad name (rc=$rc)"
+printf 'Fs-a\n' > "$w/badlist"; "$here/check-repos.sh" list "$w/badlist" > /dev/null 2>&1; [[ $? == 2 ]] && ok "an uppercase name is refused" || bad "uppercase"
 exit "$fail"
