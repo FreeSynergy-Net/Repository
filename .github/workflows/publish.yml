@@ -58,14 +58,18 @@ jobs:
           REPOS: ${{ inputs.repos }}
         run: |
           set -euo pipefail
-          read -r -a repos <<< "$REPOS"
+          # like the rpm step: the repos of data/deb-repos.txt are ALWAYS fetched (the input may only add) and each must yield a signed .deb in a suite, else the run fails
+          read -r -a repos <<< "$REPOS $(scripts/check-repos.sh list data/deb-repos.txt | paste -sd' ')"
+          mapfile -t repos < <(printf '%s\n' "${repos[@]}" | awk 'NF && !seen[$0]++')
           for r in "${repos[@]}"; do [[ $r =~ ^fs-[a-z0-9-]+$ ]] || { echo "::error::bad repo name: $r"; exit 1; }; done
+          : > "$RUNNER_TEMP/fetch-deb.log"
           for suite in stable testing; do
-            scripts/fetch-releases.sh "$suite" "debs-$suite" "$RUNNER_TEMP/key.asc" "$KEY_FPR" "${repos[@]}"
+            scripts/fetch-releases.sh "$suite" "debs-$suite" "$RUNNER_TEMP/key.asc" "$KEY_FPR" "${repos[@]}" | tee -a "$RUNNER_TEMP/fetch-deb.log"
             if compgen -G "debs-$suite/*.deb" > /dev/null; then scripts/build-apt.sh --arch amd64,arm64 "debs-$suite" "$suite" repo; else echo "no .deb for $suite"; fi
           done
+          scripts/check-repos.sh taken data/deb-repos.txt "$RUNNER_TEMP/fetch-deb.log"
           test -d repo/dists || { echo "::error::nothing to publish"; exit 1; }
-      - name: Fetch signed .rpm files (ONE channel = all version-tagged releases AND pre-releases; the rolling untagged `nightly` never goes in); packages may be missing, then the channel holds only freesynergy-release
+      - name: Fetch signed .rpm files (ONE channel = all version-tagged releases AND pre-releases; the rolling untagged `nightly` never goes in); the repos of data/rpm-repos.txt always come and each must yield a signed .rpm (else the run fails)
         env:
           GH_TOKEN: ${{ github.token }}
           REPOS: ${{ inputs.repos }}

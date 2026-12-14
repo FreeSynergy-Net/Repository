@@ -17,4 +17,6 @@ printf 'fs-a\nfs.b\n' > "$w/badlist"
 out=$("$here/check-repos.sh" list "$w/badlist" 2>&1); rc=$?
 [[ $rc == 2 && $out == *"bad repo name"* ]] && ok "a name with a dot (a grep wildcard) is refused" || bad "bad name (rc=$rc)"
 printf 'Fs-a\n' > "$w/badlist"; "$here/check-repos.sh" list "$w/badlist" > /dev/null 2>&1; [[ $? == 2 ]] && ok "an uppercase name is refused" || bad "uppercase"
+printf '# nothing yet\n' > "$w/empty"; : > "$w/elog"
+[[ -z $("$here/check-repos.sh" list "$w/empty" | tr -d '[:space:]') ]] && "$here/check-repos.sh" taken "$w/empty" "$w/elog" > /dev/null && ok "an empty list needs nothing and passes" || bad "empty list"
 exit "$fail"

@@ -20,7 +20,7 @@ awk -v gate="$gate" '
   /secrets\.GPG_/ {key[job]=1}
   /apt-signing/ {env[job]=1}
   /cargo install|createrepo_rs|(curl|wget)[^|]*\|[ ]*(sudo[ ]+(-[A-Za-z]+[ ]+)*)?(ba|z)?sh/ {bad[job]=bad[job] " [" $0 "]"}
-  /^[ ]*(- )?uses:/ {u=$0; sub(/.*uses:[ ]*/, "", u); if (u !~ /^(actions\/|FreeSynergy-Net\/fs-tool-release\/)/) bad[job]=bad[job] " [uses " u "]"}
+  /^[ ]*(- )?uses:/ {u=$0; sub(/.*uses:[ ]*/, "", u); if (u !~ /^(actions\/|FreeSynergy-Net\/fs-tool-release\/)/) bad[job]=bad[job] " [uses " u "]"; else if (u ~ /^FreeSynergy-Net\/fs-tool-release\// && u !~ /@[0-9a-f]{40}([ ]|$)/) bad[job]=bad[job] " [uses " u " without a full 40-hex @sha]"}
   /^    needs:/ && job=="deploy" {dn=dn $0}
   END {
     for (j in key) {n++; k=j}
