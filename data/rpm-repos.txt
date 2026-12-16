@@ -15,3 +15,5 @@ fs-calendars
 fs-tasks
 fs-people
 fs-groups
+fs-module-document
+fs-module-recipe
