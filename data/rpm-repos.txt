@@ -20,3 +20,7 @@ fs-module-recipe
 fs-installer
 fs-module-files
 fs-files
+fs-module-capture
+fs-capture
+fs-module-table
+fs-data
