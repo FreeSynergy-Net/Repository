@@ -19,3 +19,4 @@ fs-module-document
 fs-module-recipe
 fs-installer
 fs-module-files
+fs-files
