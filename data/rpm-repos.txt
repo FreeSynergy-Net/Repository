@@ -24,3 +24,4 @@ fs-module-table
 fs-data
 fs-module-capture
 fs-capture
+fs-recipes
