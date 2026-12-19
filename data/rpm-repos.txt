@@ -25,3 +25,4 @@ fs-data
 fs-module-capture
 fs-capture
 fs-recipes
+fs-writers
