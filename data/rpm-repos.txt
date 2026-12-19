@@ -29,3 +29,5 @@ fs-writers
 fs-module-drawing
 fs-draw
 fs-module-workflow
+fs-module-survey
+fs-surveys
