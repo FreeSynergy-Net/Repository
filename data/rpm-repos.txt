@@ -26,3 +26,5 @@ fs-module-capture
 fs-capture
 fs-recipes
 fs-writers
+fs-module-drawing
+fs-draw
