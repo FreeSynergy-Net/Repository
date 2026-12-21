@@ -10,3 +10,19 @@ These are the open items for this repo. A publish run that needs the repos of `d
 - [ ] 14.12. publish.yml has never run: the first real run is the proof of the repo-list guard; check its log before calling a red a tool error
 
 Prepared with the help of an AI assistant (Claude).
+- [ ] 21.12. Channel line for installer and publish run · Publish runs must name fs-installer until the repository line lands
+- [ ] 21.12. Apt suite: only testing, stable returns 404 · Intended, named in user step 8; decide when stable comes (proposal: first non-pre-release) (decision needed)
+- [ ] 21.12. arm64 installation untested · Signatures of aarch64 rpm and arm64 deb proven; installation not
+- [ ] 21.12. Channel start page without instructions · Add install hint or link to the guide
+- [ ] 21.12. make-site.sh: base URL guard before writing apt, refused run publishes nothing for site4, step 2 with command gpg --show-keys
+- [ ] 21.12. Nightly workflow head 35f8e23 rejected because of publish.yml
+- [ ] 21.12. Package channel: dnf5 asks for the key again without -y · Container fedora:45, run 45272124612; cause (gpgkey path or repo_gpgcheck in freesynergy-release package) open; until then -y in user step 8 and README
+- [ ] 21.12. Publish review r8 (909c28d) recommendations: counter-tests with precondition and lua scriptlet counter-test · Approved; ticks wait for a green publish run
+- [ ] 21.12. Publish workflow noise in sign job · GPG_TTY not set (use batch or pinentry loopback); identical signature message: check before signing, sign only new
+- [ ] 21.12. Publish workflow: REPLACE_SHA placeholders removed, recommendations S-R1 to S-R7 implemented in publish-r6 · Delta review and first green run still open (started)
+- [ ] 21.12. publish.yml concurrency · One run at a time; a double click must never sign twice; duplicate run 45272260653 waited at sign
+- [ ] 21.12. Repository rpm guard rpm-gate-lib.sh (exit 64 outside container or CI) plus test in test_verify.sh · Lives in Repository scripts, not fs-release
+- [ ] 21.12. Repository start page: dnf channel, example freesynergy.repo, work-in-progress note in English and German · Landed main 4525bcf7; tick after deploy run (started)
+- [ ] 21.12. Repository test_verify.sh: counter-tests must stay satisfiable · Error of mkrpm is swallowed; feature must be checked after each build; lua scriptlet counter-test; report says hidden by rpmbuild, not equivalent
+- [ ] 21.12. Rpm channel: stable live, nightly, arm64 and Windows still open · Pages live, deploy green, rpm stable and createrepo_rs gate proven on 23.11.; nightly channel, arm64 and Windows not ticked (started)
+- [ ] 21.12. User steps 1 to 6 for publishing may now be done · Environment and rules, secrets, pin requirement, Pages source
