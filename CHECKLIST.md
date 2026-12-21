@@ -26,3 +26,6 @@ Prepared with the help of an AI assistant (Claude).
 - [ ] 21.12. Repository test_verify.sh: counter-tests must stay satisfiable · Error of mkrpm is swallowed; feature must be checked after each build; lua scriptlet counter-test; report says hidden by rpmbuild, not equivalent
 - [ ] 21.12. Rpm channel: stable live, nightly, arm64 and Windows still open · Pages live, deploy green, rpm stable and createrepo_rs gate proven on 23.11.; nightly channel, arm64 and Windows not ticked (started)
 - [ ] 21.12. User steps 1 to 6 for publishing may now be done · Environment and rules, secrets, pin requirement, Pages source
+- [ ] 21.12. Messages publish: one signing job and one approval per run · Run createrepo_c in the key job and createrepo_rs as a gate after it; add a check rule in check.yml, mutation tests and a security review. Proven so far: one sign job, one approval for apt signing, and an rpm index gate without the key; not yet proven: the check.yml rule, mutants, review. (started)
+- [ ] 21.12. Nightly workflow nightly.yml (manual, source nightly, never built locally) · Drafted but never run; stays open until the first green nightly run. (started)
+- [ ] 21.12. Rpm channel review: apt signing only on main · Building and signing the release package in CI is done; restricting apt signing to main is still open and needs CI evidence. (started)
