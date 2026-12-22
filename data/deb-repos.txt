@@ -1,5 +1,5 @@
 # The repos whose packages MUST stay in the apt channel (one name per line; the ONE source of truth, no copy elsewhere).
 # publish.yml rebuilds the channel from the repos of the run only, so a repo missing here or in the run would silently disappear from it.
 # A run fails loudly when a repo of this file yields no signed .deb in either suite (stable or testing).
-# No repo serves a .deb today, so the list is empty; add a repo here in the same reviewed pull request that first serves its .deb.
+# Add a repo here in the same reviewed pull request that first serves its .deb.
 fs-tool-capture
