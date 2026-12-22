@@ -32,3 +32,4 @@ fs-module-workflow
 fs-module-survey
 fs-surveys
 fs-tool-capture
+fs-workflows
