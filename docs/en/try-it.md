@@ -15,7 +15,7 @@ curl -fsSL https://freesynergy-net.github.io/Repository/rpm/RPM-GPG-KEY-freesyne
 gpg --show-keys --with-fingerprint /tmp/key.asc
 ```
 
-Compare the primary fingerprint with the one on <https://freesynergy-net.github.io/Repository/> and on the project website. If they differ, stop.
+Compare the primary fingerprint with the one on <https://freesynergy-net.github.io/Repository/> (the page shows it). If they differ, stop.
 
 2. **Install the key and the repository file** (as root):
 
@@ -48,7 +48,7 @@ The installer window opens, reads the offers from the signed catalog, and lists 
 
 ## Safety
 
-Packages are signed; you check the key. Nothing here sends your data anywhere on its own. The installer asks before it installs, updates or removes.
+Packages are signed; you check the key. dnf and the installer fetch packages and the signed catalog from freesynergy-net.github.io; that request shows your address to GitHub. No file or setting of yours is sent. The installer asks before it installs, updates or removes.
 
 ## Report problems
 

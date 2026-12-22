@@ -15,7 +15,7 @@ curl -fsSL https://freesynergy-net.github.io/Repository/rpm/RPM-GPG-KEY-freesyne
 gpg --show-keys --with-fingerprint /tmp/key.asc
 ```
 
-Vergleiche den primären Fingerabdruck mit dem auf <https://freesynergy-net.github.io/Repository/> und auf der Projektwebsite. Weicht er ab: abbrechen.
+Vergleiche den primären Fingerabdruck mit dem auf <https://freesynergy-net.github.io/Repository/> (die Seite zeigt ihn). Weicht er ab: abbrechen.
 
 2. **Schlüssel und Repository-Datei einrichten** (als root):
 
@@ -48,7 +48,7 @@ Das Installer-Fenster öffnet sich, liest die Angebote aus dem signierten Katalo
 
 ## Sicherheit
 
-Pakete sind signiert; den Schlüssel prüfst du. Nichts hier sendet von sich aus deine Daten irgendwohin. Der Installer fragt, bevor er installiert, aktualisiert oder entfernt.
+Pakete sind signiert; den Schlüssel prüfst du. dnf und der Installer holen Pakete und den signierten Katalog von freesynergy-net.github.io; diese Anfrage zeigt GitHub deine Adresse. Keine Datei und keine Einstellung von dir wird gesendet. Der Installer fragt, bevor er installiert, aktualisiert oder entfernt.
 
 ## Probleme melden
 
