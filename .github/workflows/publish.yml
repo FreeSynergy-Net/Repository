@@ -69,7 +69,7 @@ jobs:
           done
           scripts/check-repos.sh taken data/deb-repos.txt "$RUNNER_TEMP/fetch-deb.log"
           test -d repo/dists || { echo "::error::nothing to publish"; exit 1; }
-      - name: Fetch signed .rpm files (ONE channel = all version-tagged releases AND pre-releases; the rolling untagged `nightly` never goes in); the repos of data/rpm-repos.txt always come and each must yield a signed .rpm (else the run fails)
+      - name: Fetch signed .rpm files (ONE channel = all version-tagged releases AND pre-releases; the rolling untagged `snapshot` never goes in); the repos of data/rpm-repos.txt always come and each must yield a signed .rpm (else the run fails)
         env:
           GH_TOKEN: ${{ github.token }}
           REPOS: ${{ inputs.repos }}

@@ -63,7 +63,7 @@ left=$(find "$T/ra/pool/stable" -name 'foo_*.deb' -printf '%f\n' | sort | paste 
 [[ $(find "$T/ra/pool/testing" -name 'foo_*.deb' | wc -l) == 3 && $(find "$T/ra/pool/stable" -name 'foo_*.deb' | wc -l) == 3 ]] && pass "suites keep their own pool" || fail "suite pools"
 mkdir "$T/bad2"; : > "$T/bad2/Foo_1.0_amd64.deb"
 expect_fail "unusable package file name is refused" "$here/build-apt.sh" --no-index "$T/bad2" stable "$T/rb"
-expect_fail "unknown suite is refused" "$here/build-apt.sh" --no-index "$T/debs-a" nightly "$T/rb"
+expect_fail "unknown suite is refused" "$here/build-apt.sh" --no-index "$T/debs-a" snapshot "$T/rb"
 
 # --- B/C: sign + verify + counter-checks on a tree ---------------------------------------------------
 sign_verify() { # label repo

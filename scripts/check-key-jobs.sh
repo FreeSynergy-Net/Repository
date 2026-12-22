@@ -5,13 +5,13 @@
 # Threat model (honest): this protects against MISTAKES (VERSEHEN), not against someone who can change the workflow, the toolchain or the scripts (they can change this check too).
 set -euo pipefail
 wf=${1:?usage: check-key-jobs.sh WORKFLOW.yml [GATE_JOB]}; gate=${2:-}
-# No other workflow in the directory may name apt-signing or secrets.GPG_ (only publish.yml and nightly.yml are key workflows).
+# No other workflow in the directory may name apt-signing or secrets.GPG_ (only publish.yml and snapshot.yml are key workflows).
 for o in "$(dirname "$wf")"/*.yml "$(dirname "$wf")"/*.yaml; do
   [ -e "$o" ] || continue
   [ "$o" = "$wf" ] && continue
-  case $(basename "$o") in publish.yml|nightly.yml|check.yml) continue;; esac # check.yml names both only in a step title
+  case $(basename "$o") in publish.yml|snapshot.yml|check.yml) continue;; esac # check.yml names both only in a step title
   # comment lines dropped; ANY mention counts (also object form `environment:` + `name:`, quotes, `gpg-private-key:`, use inside `run:`)
-  if grep -vE '^[ ]*#' "$o" | grep -qE 'apt-signing|secrets\.GPG_'; then echo "error: $o names apt-signing or secrets.GPG_ (only publish.yml and nightly.yml may)"; exit 1; fi
+  if grep -vE '^[ ]*#' "$o" | grep -qE 'apt-signing|secrets\.GPG_'; then echo "error: $o names apt-signing or secrets.GPG_ (only publish.yml and snapshot.yml may)"; exit 1; fi
 done
 awk -v gate="$gate" '
   /^jobs:/ {inj=1; next}

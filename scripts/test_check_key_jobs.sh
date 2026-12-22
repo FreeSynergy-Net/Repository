@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd); wf=$here/../.github/workflows; w=$(mktemp -
 ok() { echo "PASS: $1"; }; bad() { echo "FAIL: $1"; fail=1; }
 c=$here/check-key-jobs.sh
 "$c" "$wf/publish.yml" rpm-index-gate > /dev/null && ok "publish.yml passes" || bad "publish.yml refused"
-"$c" "$wf/nightly.yml" > /dev/null && ok "nightly.yml passes" || bad "nightly.yml refused"
+"$c" "$wf/snapshot.yml" > /dev/null && ok "snapshot.yml passes" || bad "snapshot.yml refused"
 mutant() { # NAME  (the mutated file is $w/m.yml, made from stdin-filter in $2..)
   local name=$1; shift; "$@" < "$wf/publish.yml" > "$w/m.yml"; cmp -s "$w/m.yml" "$wf/publish.yml" && { bad "mutant $name changed nothing"; return; }
   "$c" "$w/m.yml" rpm-index-gate > /dev/null 2>&1 && bad "mutant accepted: $name" || ok "mutant refused: $name"
@@ -31,8 +31,8 @@ third "third workflow with environment in object form" third.yml 'name: x\njobs:
 third "third workflow as *.yaml" third.yaml 'name: x\njobs:\n  j:\n    environment: apt-signing\n    runs-on: ubuntu-24.04\n'
 third "third workflow with secrets.GPG_ inside run" third.yml 'name: x\njobs:\n  j:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo ${{ secrets.GPG_PASSPHRASE }}\n'
 # the key job must pin fs-tool-release actions to a full 40-hex sha (a branch ref or a short sha passes no more)
-nmut() { # NAME SED-EXPR: mutant of nightly.yml
-  sed -E "$2" "$wf/nightly.yml" > "$w/n.yml"; cmp -s "$w/n.yml" "$wf/nightly.yml" && { bad "nightly mutant $1 changed nothing"; return; }
+nmut() { # NAME SED-EXPR: mutant of snapshot.yml
+  sed -E "$2" "$wf/snapshot.yml" > "$w/n.yml"; cmp -s "$w/n.yml" "$wf/snapshot.yml" && { bad "snapshot mutant $1 changed nothing"; return; }
   "$c" "$w/n.yml" > /dev/null 2>&1 && bad "mutant accepted: $1" || ok "mutant refused: $1"
 }
 nmut "key job uses fs-tool-release@main" 's#(sign-files)@[0-9a-f]{40}#\1@main#'

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Download the .deb files of the newest releases of the given FreeSynergy repos, keep only those whose detached signature
 # (<file>.deb.asc, made by the project key) verifies, and write them to OUTDIR (flat). Release = stable, pre-release = testing, all = both (ONE rpm channel); drafts never.
-# Only releases with a VERSION TAG (v<digit>...) are taken: the rolling pre-release `nightly` (untagged builds) never goes in.
+# Only releases with a VERSION TAG (v<digit>...) are taken: the rolling pre-release `snapshot` (untagged builds) never goes in.
 # The check is here in bash (the gh output is only a list of tags), so it holds for every suite.
 # Usage: fetch-releases.sh [--keep N] SUITE OUTDIR PUBLIC_KEY.asc PRIMARY_FPR REPO...      (needs gh, jq, gpg, gpgv; GH_TOKEN for gh)
 # Source of truth stays the release; this repository only holds a derived view (ADR 0068).
