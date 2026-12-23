@@ -33,3 +33,4 @@ fs-module-survey
 fs-surveys
 fs-tool-capture
 fs-workflows
+fs-kernel-object-host
