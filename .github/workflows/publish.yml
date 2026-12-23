@@ -1,5 +1,5 @@
 # DRAFT - never run yet (the rpm-index-gate job has never run; only `scripts/test-rpm-container.sh` was run locally in a container, see docs/en/README.md). A person triggers it (workflow_dispatch) after the strategy decision to publish; nothing runs on push.
-# Jobs: build, release-pkg, release-check (no secrets) -> sign (ONE job with the key, environment apt-signing: ONE approval per run; createrepo_c from the Ubuntu archive) -> rpm-index-gate (createrepo_rs, NO key) -> deploy (needs both).
+# Jobs: build, release-pkg, release-check (no secrets) -> sign (ONE job with the key, environment apt-signing: ONE approval per run; createrepo_c from the Ubuntu archive) -> assemble (NO secrets; the only job that uploads the Pages artifact; with with_crates it adds the verified crates/ tree) -> rpm-index-gate (createrepo_rs, NO key) -> deploy (needs all three).
 # The site is rebuilt completely from the signed releases (stateless; the releases stay the source of truth). Both suites are rebuilt,
 # because a Pages deploy replaces the whole site.
 # Pins: all actions by commit SHA, each checked against its tag with gh api on 2026-11-23 (annotated tags dereferenced). No placeholder is left.
@@ -27,6 +27,14 @@ on:
         description: "Deploy to GitHub Pages (draft step, off by default: only build and sign, upload the site as an artifact)"
         type: boolean
         default: false
+      with_crates:
+        description: "Also put the crate repository (artifact crates-site of an index-nightly run of fs-tool-release) into the site under /crates/ (off by default: the site is then exactly the signed apt-site)"
+        type: boolean
+        default: false
+      crates_run_id:
+        description: "Run id of the index-nightly run of FreeSynergy-Net/fs-tool-release that made crates-site (only read when with_crates is on; empty = fail)"
+        type: string
+        default: ""
 permissions:
   contents: read
 env:
@@ -277,6 +285,161 @@ jobs:
           name: apt-site
           path: site
           retention-days: 3
+  assemble:
+    # The ONLY job that uploads the Pages artifact. NO secrets, NO environment, NO checkout, runs no downloaded script (data only). It takes the signed apt-site of job sign
+    # unchanged; with with_crates it adds the verified crates/ tree (file set and sha256 equal to MANIFEST.sha256) next to rpm/ and apt/. Any failure = red job, deploy needs it.
+    # scripts/test_publish_assemble.sh (check.yml) keeps this shape.
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      # ONE data place for where the crates come from (a later repo split changes only this block). Plain values, no secrets.
+      CRATES_SOURCE_REPO: "FreeSynergy-Net/fs-tool-release"
+      CRATES_WORKFLOW_NAME: "index-nightly"
+      CRATES_WORKFLOW_PATH: ".github/workflows/index-nightly.yml"
+      CRATES_EVENTS: "schedule workflow_dispatch"
+      CRATES_BRANCH: "main"
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apt-site
+          path: site
+      - name: Crates run id (with_crates needs a numeric run id of a successful run of the pinned workflow on the pinned branch, event and repositories from the data block above)
+        if: ${{ inputs.with_crates }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CRATES_RUN_ID: ${{ inputs.crates_run_id }}
+        run: |
+          set -euo pipefail
+          [[ $CRATES_RUN_ID =~ ^[0-9]+$ ]] || { echo "::error::with_crates needs crates_run_id (digits only)"; exit 1; }
+          cat > "$RUNNER_TEMP/check-run.py" <<'PY'
+          import json, os, sys
+          # Every field must be present and equal; a missing field is red. A fork pull_request run on a branch called main fails (event, head_repository).
+          want = {
+              "name": os.environ["CRATES_WORKFLOW_NAME"], "path": os.environ["CRATES_WORKFLOW_PATH"], "conclusion": "success",
+              "head_branch": os.environ["CRATES_BRANCH"],
+          }
+          try: run = json.load(sys.stdin)
+          except ValueError: print("::error::run metadata is not JSON"); sys.exit(1)
+          if not isinstance(run, dict): print("::error::run metadata is not an object"); sys.exit(1)
+          def field(*keys):
+              v = run
+              for k in keys:
+                  v = v.get(k) if isinstance(v, dict) else None
+              return v
+          got = {k: field(k) for k in want}
+          got["event"] = field("event")
+          got["head_repository"] = field("head_repository", "full_name")
+          got["repository"] = field("repository", "full_name")
+          bad = [k for k, v in want.items() if got[k] != v]
+          if got["event"] not in os.environ["CRATES_EVENTS"].split() or not isinstance(got["event"], str): bad.append("event")
+          for k in ("head_repository", "repository"):
+              if got[k] != os.environ["CRATES_SOURCE_REPO"]: bad.append(k)
+          if bad:
+              print("::error::the run is not an accepted run of %s (wrong or missing: %s): %r" % (os.environ["CRATES_SOURCE_REPO"], ", ".join(bad), got)); sys.exit(1)
+          print("run accepted: %r" % (got,))
+          PY
+          gh api "repos/$CRATES_SOURCE_REPO/actions/runs/$CRATES_RUN_ID" | python3 -I "$RUNNER_TEMP/check-run.py"
+      - name: Download crates-site (data only; never executed)
+        if: ${{ inputs.with_crates }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: crates-site
+          path: crates-in
+          repository: ${{ env.CRATES_SOURCE_REPO }}
+          run-id: ${{ inputs.crates_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify crates-site (non-.crate files = MANIFEST.sha256 exactly, .crate files = the index rows exactly, every sha256 matches, no link or special file) and add it as site/crates
+        if: ${{ inputs.with_crates }}
+        run: |
+          set -euo pipefail
+          cd crates-in
+          # only plain files and directories, no symlink, no hard link
+          test -z "$(find . -type l -print -quit)" || { echo "::error::crates-site contains a symlink"; exit 1; }
+          test -z "$(find . ! -type f ! -type d -print -quit)" || { echo "::error::crates-site contains a special file"; exit 1; }
+          test -z "$(find . -type f -links +1 -print -quit)" || { echo "::error::crates-site contains a hard link"; exit 1; }
+          # Data only: python3 -I parses text (re, json, hashlib); nothing from the artifact is executed.
+          # Two lists. (a) MANIFEST.sha256 (lines "<64 hex>  <path>") covers ONLY config.json and the sparse index files, never the .crate files.
+          # (b) every .crate is listed by an index row (name, vers, cksum = sha256 hex of the .crate). While MANIFEST.sha256 is absent (C12's manifest head does not exist yet)
+          # only (b) applies, and every non-.crate file must be config.json or lie exactly where the sparse-index layout puts its crate name (1/, 2/, 3/<c>/, <ab>/<cd>/).
+          # ASSUMPTION (check against the first real artifact): a .crate lies at crates/<name>/<name>-<vers>.crate INSIDE the artifact. Why `crates/` twice on the site: the artifact root (config.json + index files) is copied
+          # to site/crates, and the cargo `dl` template of config.json is https://repository.freesynergy.net/crates/{crate}/{crate}-{version}.crate, so the file sits at site/crates/crates/<name>/... ONE place: CRATE_PATH.
+          python3 -I - <<'PY'
+          import hashlib, json, os, re, sys
+          CRATE_PATH = "crates/{name}/{name}-{vers}.crate"  # relative to the artifact root (see the comment above)
+          MAX_FILES = 20000                # size bound BEFORE `cp -a`: generous but finite (data, ONE place)
+          MAX_BYTES = 2 * 1024 ** 3        # total bytes of all files
+          PATH_RE = re.compile(r"[A-Za-z0-9._@+-]+(/[A-Za-z0-9._@+-]+)*")
+          NAME_RE = re.compile(r"[a-z0-9_-]+")
+          VERS_RE = re.compile(r"[0-9A-Za-z.+-]+")
+          SHA_RE = re.compile(r"[0-9a-f]{64}")
+          def die(msg):
+              print("::error::" + msg); sys.exit(1)
+          def sha(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for block in iter(lambda: f.read(1 << 20), b""): h.update(block)
+              return h.hexdigest()
+          def safe(path):
+              return PATH_RE.fullmatch(path) is not None and not any(c in (".", "..") for c in path.split("/"))
+          def index_path(name):
+              return {1: "1/", 2: "2/", 3: "3/" + name[0] + "/"}.get(len(name), name[:2] + "/" + name[2:4] + "/") + name
+          actual = set()
+          for root, dirs, files in os.walk("."):
+              for fn in files:
+                  rel = os.path.relpath(os.path.join(root, fn), ".")
+                  if os.path.islink(rel) or not os.path.isfile(rel): die("not a plain file: " + rel)
+                  if not safe(rel): die("unsafe path: " + rel)
+                  actual.add(rel)
+          total = sum(os.path.getsize(p) for p in actual) + (os.path.getsize("MANIFEST.sha256") if os.path.exists("MANIFEST.sha256") else 0)
+          if len(actual) > MAX_FILES or total > MAX_BYTES: die("crates-site is too big: %d files, %d bytes (max %d files, %d bytes)" % (len(actual), total, MAX_FILES, MAX_BYTES))
+          actual.discard("MANIFEST.sha256")
+          crates = {p for p in actual if p.endswith(".crate")}
+          others = actual - crates
+          if "config.json" not in others: die("config.json is missing")
+          if os.path.exists("MANIFEST.sha256"):
+              listed = {}
+              lines = open("MANIFEST.sha256", encoding="utf-8").read().split("\n")
+              if lines and lines[-1] == "": lines.pop()
+              if not lines: die("MANIFEST.sha256 is empty")
+              for line in lines:
+                  m = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
+                  if not m or not safe(m.group(2)): die("bad manifest line: " + line)
+                  if m.group(2) in listed: die("duplicate path in manifest: " + m.group(2))
+                  listed[m.group(2)] = m.group(1)
+              if set(listed) != others: die("non-.crate files differ from MANIFEST.sha256: extra %r, missing %r" % (sorted(others - set(listed)), sorted(set(listed) - others)))
+              for path, want in listed.items():
+                  if sha(path) != want: die("sha256 differs from MANIFEST.sha256: " + path)
+          index_files = sorted(others - {"config.json"})
+          for path in index_files:
+              if not NAME_RE.fullmatch(os.path.basename(path)) or path != index_path(os.path.basename(path)):
+                  die("not a sparse-index path: " + path)
+          expected = {}
+          for path in index_files:
+              for line in open(path, encoding="utf-8").read().split("\n"):
+                  if not line.strip(): continue
+                  try: row = json.loads(line)
+                  except ValueError: die("index row is not JSON in " + path)
+                  if not isinstance(row, dict): die("index row is not an object in " + path)
+                  name, vers, ck = row.get("name"), row.get("vers"), row.get("cksum")
+                  if not (isinstance(name, str) and isinstance(vers, str) and isinstance(ck, str)): die("index row without name, vers, cksum in " + path)
+                  if name != name.lower(): die("uppercase letters in an index row name are refused: " + name)
+                  if name != os.path.basename(path) or not VERS_RE.fullmatch(vers) or not SHA_RE.fullmatch(ck): die("bad index row in %s: %s %s" % (path, name, vers))
+                  crate = CRATE_PATH.format(name=name.lower(), vers=vers)
+                  if not safe(crate) or crate in expected: die("bad or duplicate crate path: " + crate)
+                  expected[crate] = ck
+          if set(expected) != crates: die(".crate files differ from the index rows: extra %r, missing %r" % (sorted(crates - set(expected)), sorted(set(expected) - crates)))
+          for crate, want in expected.items():
+              if sha(crate) != want: die("sha256 of %s differs from cksum of its index row" % crate)
+          print("crates-site verified: %d index files, %d crates, manifest %s" % (len(index_files), len(crates), "present" if os.path.exists("MANIFEST.sha256") else "ABSENT (row cksums only)"))
+          PY
+          cd ..
+          test ! -e site/crates && test ! -L site/crates || { echo "::error::site/crates already exists"; exit 1; }
+          mkdir site/crates
+          cp -a crates-in/. site/crates/
       - if: ${{ inputs.deploy }}
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -284,7 +447,7 @@ jobs:
   rpm-index-gate:
     # NO environment, NO secrets, no permission beyond contents: read. createrepo_rs (0.1.9, GPL-2.0, third-party Rust code, CI only, never shipped) rebuilds the index
     # from the SIGNED packages of the site and must equal the index of job sign. A difference makes the run red; deploy needs this job, so nothing is published.
-    needs: sign
+    needs: [sign, assemble]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -303,7 +466,7 @@ jobs:
           PATH=$RUNNER_TEMP/tools/bin:$PATH scripts/gate-createrepo.sh site/rpm/stable
   deploy:
     # DRAFT: Pages deploy, not executed. Needs Settings > Pages > Source = GitHub Actions (owner decision).
-    needs: [sign, rpm-index-gate]
+    needs: [sign, assemble, rpm-index-gate]
     if: ${{ inputs.deploy }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10

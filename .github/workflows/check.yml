@@ -25,6 +25,8 @@ jobs:
           scripts/check-key-jobs.sh .github/workflows/publish.yml rpm-index-gate
           scripts/check-key-jobs.sh .github/workflows/snapshot.yml
           scripts/test_check_key_jobs.sh
+      - name: Publish assemble shape (only job with upload-pages-artifact, no secrets, exact permissions, gate and deploy need it, every uses pinned by a full sha; protects against MISTAKES)
+        run: scripts/test_publish_assemble.sh
       - name: Red test fetch-releases (tagged releases and pre-releases in, the untagged snapshot never)
         run: scripts/test_fetch.sh
       - name: Red test check-repos (a repo of data/rpm-repos.txt without a package fails and is named)
