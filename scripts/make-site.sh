@@ -7,7 +7,7 @@
 #   SITE/index.html                  fingerprint, working-version notice, dnf and apt setup
 # The key file is NOT published as is: it must contain exactly ONE primary key and that must be PRIMARY_FPR; only that key is exported.
 # Note: the links to rpm/RPM-GPG-KEY-freesynergy and rpm/freesynergy-release.noarch.rpm only work after publish.yml copies the signed rpm tree into SITE/rpm (cp -a rpm-tree/rpm/. site/rpm/); make-site.sh alone leaves them dead.
-# Usage: make-site.sh REPO SITE PUBLIC_KEY.asc BASE_URL PRIMARY_FPR     (BASE_URL e.g. https://freesynergy-net.github.io/Repository/apt/)
+# Usage: make-site.sh REPO SITE PUBLIC_KEY.asc BASE_URL PRIMARY_FPR     (BASE_URL e.g. https://repository.freesynergy.net/apt/)
 set -euo pipefail
 repo=${1:?usage: make-site.sh REPO SITE KEY.asc BASE_URL PRIMARY_FPR}; site=${2:?}; key=${3:?}; base=${4:?}; want=${5:?}
 want=${want^^}; want=${want// /}

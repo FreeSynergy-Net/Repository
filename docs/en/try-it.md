@@ -11,11 +11,11 @@ People on Fedora (dnf) today. Debian and Ubuntu (apt) work too, but the apt chan
 1. **Fetch the key and check it yourself before you trust it.**
 
 ```sh
-curl -fsSL https://freesynergy-net.github.io/Repository/rpm/RPM-GPG-KEY-freesynergy -o /tmp/key.asc
+curl -fsSL https://repository.freesynergy.net/rpm/RPM-GPG-KEY-freesynergy -o /tmp/key.asc
 gpg --show-keys --with-fingerprint /tmp/key.asc
 ```
 
-Compare the primary fingerprint with the one on <https://freesynergy-net.github.io/Repository/> (the page shows it). If they differ, stop.
+Compare the primary fingerprint with the one on <https://repository.freesynergy.net/> (the page shows it). If they differ, stop.
 
 2. **Install the key and the repository file** (as root):
 
@@ -24,7 +24,7 @@ install -m 0644 /tmp/key.asc /etc/pki/rpm-gpg/RPM-GPG-KEY-freesynergy
 cat > /etc/yum.repos.d/freesynergy.repo <<'REPO'
 [freesynergy]
 name=FreeSynergy
-baseurl=https://freesynergy-net.github.io/Repository/rpm/stable
+baseurl=https://repository.freesynergy.net/rpm/stable
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
@@ -48,7 +48,7 @@ The installer window opens, reads the offers from the signed catalog, and lists 
 
 ## Safety
 
-Packages are signed; you check the key. dnf and the installer fetch packages and the signed catalog from freesynergy-net.github.io; that request shows your address to GitHub. No file or setting of yours is sent. The installer asks before it installs, updates or removes.
+Packages are signed; you check the key. dnf and the installer fetch packages and the signed catalog from repository.freesynergy.net; that request shows your address to GitHub. No file or setting of yours is sent. The installer asks before it installs, updates or removes.
 
 ## Report problems
 

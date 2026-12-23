@@ -1,6 +1,6 @@
 # Repository (English)
 
-## Layout (GitHub Pages first, `https://freesynergy-net.github.io/Repository/`)
+## Layout (GitHub Pages first, `https://repository.freesynergy.net/`)
 
 ```
 index.html                                  fingerprint + links
@@ -13,7 +13,7 @@ rpm/RPM-GPG-KEY-freesynergy                 public key (same key as apt)
 rpm/stable/{*.rpm,repodata/}                the ONE dnf channel = all version-tagged releases and pre-releases (never an untagged build); repodata/repomd.xml.asc = detached signature (repo_gpgcheck=1)
 ```
 
-`freesynergy-release` (built by `fs-blueprint package release --fingerprint <pinned FPR> --pages-url https://freesynergy-net.github.io/Repository`) points dnf at `<pages>/rpm/stable` (ONE section `[freesynergy]`, `name=FreeSynergy`, enabled) with `gpgcheck=1` and `repo_gpgcheck=1`.
+`freesynergy-release` (built by `fs-blueprint package release --fingerprint <pinned FPR> --pages-url https://repository.freesynergy.net`) points dnf at `<pages>/rpm/stable` (ONE section `[freesynergy]`, `name=FreeSynergy`, enabled) with `gpgcheck=1` and `repo_gpgcheck=1`.
 
 First install, always in this order: fetch `<pages>/rpm/RPM-GPG-KEY-freesynergy`, compare the fingerprint (`16A4 A3EE 563A EF51 FCF0 C55D ED7B 57C4 A190 4342`), `rpm --import`, then `dnf install --setopt=localpkg_gpgcheck=1 <pages>/rpm/freesynergy-release.noarch.rpm` (Fedora does not check the signature of local or URL packages by default, so without that option an unimported key is not noticed). The version of `freesynergy-release` follows the fs-blueprint version; when the key or the Pages URL changes, `--pkg-version` MUST be raised in the `release-pkg` job of `publish.yml`.
 
@@ -69,4 +69,4 @@ Checks added in the same step as the signing (scripts, each with a counter-test 
 ## Switching on GitHub Pages (owner, once; not done by agents)
 
 Repository `FreeSynergy-Net/Repository` > Settings > Pages > Build and deployment > Source: **GitHub Actions**. Then run the workflow `publish` (Actions > publish > Run workflow) with `deploy` ticked.
-Address afterwards: `https://freesynergy-net.github.io/Repository/` (repo setting may also be changed to an own domain later).
+Address afterwards: `https://repository.freesynergy.net/` (repo setting may also be changed to an own domain later).
