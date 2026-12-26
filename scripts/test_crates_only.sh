@@ -2,12 +2,13 @@
 # Self-test of the crates-only deploy path (fetch-site.sh, verify-site.sh, verify-crates.sh, verify-crate-attestations.sh, assemble-site.sh, the carry step of
 # publish.yml and check-crates-workflow.sh) on a LOCAL fixture site built by the repo's own scripts (build-apt.sh, sign-apt.sh, sign-rpm.sh, build-rpm.sh,
 # pubkey.sh, make-site.sh) with THROWAWAY keys, served by a local http server on 127.0.0.1 (FS_FETCH_SITE_TEST_HTTP=1: test mode of fetch-site.sh; no workflow
-# sets it). `gh` is a fake that prints attestation JSON (no network).
+# sets it). `gh` is a fake that prints attestation JSON (no network). The scripts under test are a COPY of scripts/ next to FIXTURE allow-lists (data/crate-sources.toml,
+# data/crate-import.toml of the copy), because the shipped lists are empty; the shipped scripts read their lists at ../data of their own folder, so no switch is needed.
 # Every refusal row must fail for the intended reason (the message is printed) and has a MUTANT: a COPY of the scripts made here with that one check removed
 # by sed, which must turn the row green (or, for a path row, let the file leave the tree). The shipped scripts carry no test switch.
 # Temporary files: below TMPDIR (set it outside /tmp, e.g. TMPDIR=/srv/.../tmp scripts/test_crates_only.sh). Needs gpg, gpgv, curl, python3 (+yaml), rpm,
 # rpmbuild, rpmsign, createrepo_c, apt-ftparchive, dpkg-deb or ar, xz, gzip; without them: SKIPPED (red in CI).
-# shellcheck disable=SC2015,SC2016
+# shellcheck disable=SC2015,SC2016,SC2086
 set -uo pipefail
 export LC_ALL=C
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -67,8 +68,30 @@ printf '{"dl":"https://repository.example.invalid/crates/{crate}/{crate}-{versio
 for v in 1.0.0 1.1.0; do echo "crate fs-lib $v" > "$C/crates/fs-lib/fs-lib-$v.crate"; done; echo "crate abc 0.1.0" > "$C/crates/abc/abc-0.1.0.crate"
 row() { printf '{"name":"%s","vers":"%s","deps":[],"cksum":"%s","features":{},"yanked":false}\n' "$1" "$2" "$(sha256sum "$C/crates/$1/$1-$2.crate" | cut -d' ' -f1)"; }
 { row fs-lib 1.0.0; row fs-lib 1.1.0; } > "$C/fs/-l/fs-lib"; row abc 0.1.0 > "$C/3/a/abc"
-mkmanifest() { (cd "$1" && for f in config.json fs/-l/fs-lib 3/a/abc; do [[ -f $f ]] && printf '%s  %s\n' "$(sha256sum "$f" | cut -d' ' -f1)" "$f"; done) > "$1/MANIFEST.sha256"; }
+SIGNER=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; IMPORT_COMMIT=cccccccccccccccccccccccccccccccccccccccc
+mkmanifest() { (cd "$1" && find . -type f ! -name '*.crate' ! -name MANIFEST.sha256 | sed 's|^\./||' | LC_ALL=C sort | while read -r f; do printf '%s  %s\n' "$(sha256sum "$f" | cut -d' ' -f1)" "$f"; done) > "$1/MANIFEST.sha256"; }
+clsline() { # TREE NAME VERS CLASS [PROVENANCE]: one line of crates-class.tsv for a crate file that exists in TREE
+  local p=${5:-}; [[ -n $p ]] || { [[ $4 == attested ]] && p=https://github.com/FreeSynergy-Net/$2#v$3#$SIGNER || p=import:$IMPORT_COMMIT; }
+  printf '%s\t%s\t%s\t%s\t%s\n' "$2" "$3" "$4" "$(sha256sum "$1/crates/$2/$2-$3.crate" | cut -d' ' -f1)" "$p" >> "$1/crates-class.tsv"
+}
+addcrate() { # TREE NAME VERS CLASS [PROVENANCE]: a new crate (file, index row, class line); the manifest is made again
+  local d=$1 n=$2 v=$3 ip
+  mkdir -p "$d/crates/$n"; echo "crate $n $v" > "$d/crates/$n/$n-$v.crate"
+  case ${#n} in 3) ip=3/${n:0:1}/$n ;; *) ip=${n:0:2}/${n:2:2}/$n ;; esac
+  mkdir -p "$d/$(dirname "$ip")"
+  printf '{"name":"%s","vers":"%s","deps":[],"cksum":"%s","features":{},"yanked":false}\n' "$n" "$v" "$(sha256sum "$d/crates/$n/$n-$v.crate" | cut -d' ' -f1)" >> "$d/$ip"
+  clsline "$d" "$n" "$v" "${@:4}"; mkmanifest "$d"
+}
+: > "$C/crates-class.tsv"; clsline "$C" fs-lib 1.0.0 attested; clsline "$C" fs-lib 1.1.0 attested; clsline "$C" abc 0.1.0 attested
 mkmanifest "$C"
+# fixture allow-lists (the real files ship empty): fs-lib, abc, dualx may be attested; old-kernel 0.5.0 is a listed import, dualx 0.1.0 and 0.2.0 are listed imports of a name that is ALSO on the
+# source list (the two deliberate inconsistencies behind the "one version, one class" and "shadow" rows), old-bad 0.1.0 is listed with another hash
+shaof() { echo "crate $1 $2" | sha256sum | cut -d' ' -f1; }
+mkdir -p "$T/fx/data"
+{ for n in fs-lib abc dualx; do printf '[[crate]]\nname = "%s"\nrepository = "https://github.com/FreeSynergy-Net/%s"\n\n' "$n" "$n"; done; } > "$T/fx/data/crate-sources.toml"
+{ for x in "old-kernel 0.5.0 $(shaof old-kernel 0.5.0)" "dualx 0.1.0 $(shaof dualx 0.1.0)" "dualx 0.2.0 $(shaof dualx 0.2.0)" "old-bad 0.1.0 $(shaof old-bad 9.9.9)"; do
+    set -- $x; printf '[[crate]]\nname = "%s"\nversion = "%s"\nsha256 = "%s"\n\n' "$1" "$2" "$3"; done; } > "$T/fx/data/crate-import.toml"
+cp -a "$here" "$T/fx/scripts"; FXS=$T/fx/scripts
 # the live site = the signed site + crates/
 mkdir "$T/live"; cp -a "$T/site/." "$T/live/"; mkdir "$T/live/crates"; cp -a "$C/." "$T/live/crates/"
 pass "fixture built by build-apt.sh, sign-apt.sh, rpmbuild + sign-rpm.sh + build-rpm.sh, pubkey.sh, make-site.sh ($(find "$T/live" -type f | wc -l) files)"
@@ -98,15 +121,17 @@ serve() { find "$T/www" -mindepth 1 -delete; cp -a "$1/." "$T/www/"; } # serve D
 variant() { rm -rf "$T/v"; cp -a "$T/live" "$T/v"; } # a fresh copy of the live site in $T/v to change
 
 # --- fake gh: `attestation verify FILE ...` prints JSON for the file (bad digest for names in $T/bad-digest, exit 1 for names in $T/bad-attest) -------
-mkdir "$T/bin"; : > "$T/bad-digest"; : > "$T/bad-attest"
+mkdir "$T/bin"; : > "$T/bad-digest"; : > "$T/bad-attest"; : > "$T/gh-over"
 cat > "$T/bin/gh" << F
 #!/usr/bin/env bash
 echo "\$*" >> "$T/gh.log"
 [[ \$1 == attestation && \$2 == verify ]] || exit 9
-f=\$3; n=\${f##*/}; d=\$(sha256sum "\$f" | cut -d' ' -f1)
+f=\$3; n=\${f##*/}; d=\$(sha256sum "\$f" | cut -d' ' -f1); b=\${n%.crate}; vers=\${b##*-}; cname=\${b%-*}
+repo=https://github.com/FreeSynergy-Net/\$cname; ref=refs/tags/v\$vers; sd=$SIGNER
+for kv in \$(grep "^\$n " "$T/gh-over" | cut -d' ' -f2-); do case \$kv in repo=*) repo=\${kv#repo=} ;; ref=*) ref=\${kv#ref=} ;; signer=*) sd=\${kv#signer=} ;; esac; done
 grep -qxF "\$n" "$T/bad-attest" && { echo "no attestation" >&2; exit 1; }
 grep -qxF "\$n" "$T/bad-digest" && d=0000000000000000000000000000000000000000000000000000000000000000
-printf '[{"verificationResult":{"statement":{"predicateType":"https://slsa.dev/provenance/v1","subject":[{"name":"%s","digest":{"sha256":"%s"}}]},"signature":{"certificate":{"issuer":"https://token.actions.githubusercontent.com","buildSignerURI":"https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0","runnerEnvironment":"github-hosted","sourceRepositoryURI":"https://github.com/FreeSynergy-Net/fs-lib"}}}}]\n' "\$n" "\$d"
+printf '[{"verificationResult":{"statement":{"predicateType":"https://slsa.dev/provenance/v1","subject":[{"name":"%s","digest":{"sha256":"%s"}}]},"signature":{"certificate":{"issuer":"https://token.actions.githubusercontent.com","buildSignerURI":"https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0","runnerEnvironment":"github-hosted","sourceRepositoryURI":"%s","sourceRepositoryRef":"%s","buildSignerDigest":"%s"}}}}]\n' "\$n" "\$d" "\$repo" "\$ref" "\$sd"
 F
 chmod +x "$T/bin/gh"
 
@@ -121,7 +146,7 @@ c_attest() { PATH=$T/bin:$PATH "$S/verify-crate-attestations.sh" "$1"; }
 c_unchanged() { "$S/fetch-site.sh" --check-unchanged "$1" "$URL"; }
 c_assemble() { rm -rf "$T/asm"; "$S/assemble-site.sh" --signed-sha "$3" --crates-sha "$4" "$1" "$2" "$T/asm"; }
 c_carry() { # the carry step of job assemble in publish.yml (extracted from the workflow; a mutant copy lives in $S/carry.sh)
-  local sc=$T/carry.sh; [[ $S == "$here" ]] || sc=$S/carry.sh
+  local sc=$T/carry.sh; [[ $S == "$FXS" ]] || sc=$S/carry.sh
   rm -rf "$T/cr"; mkdir -p "$T/cr/site"; cp -a "$1" "$T/cr/crates-live"; (cd "$T/cr" && LIST_SHA=$2 bash -e "$sc")
 }
 python3 -I - "$wfdir/publish.yml" "$T/carry.sh" << 'PY'
@@ -132,7 +157,7 @@ open(sys.argv[2], "w").write(steps[0]["run"])
 PY
 # mutant NAME FILE SED [FILE SED]...: a copy of all scripts (and the carry step) with the given sed applied; M = its folder. A sed that changes nothing is a FAIL.
 mutant() {
-  local name=$1 f; shift; M=$T/m-$name; rm -rf "$M"; cp -a "$here" "$M"; cp "$T/carry.sh" "$M/carry.sh"
+  local name=$1 f; shift; rm -rf "$T/m-$name"; mkdir -p "$T/m-$name"; M=$T/m-$name/scripts; cp -a "$here" "$M"; cp -a "$T/fx/data" "$T/m-$name/data"; cp "$T/carry.sh" "$M/carry.sh"
   while [[ $# -ge 2 ]]; do
     f=$1; cp "$M/$f" "$T/before"; sed -i -e "$2" "$M/$f"
     cmp -s "$M/$f" "$T/before" && fail "mutant $name: sed on $f changed nothing"
@@ -142,13 +167,13 @@ mutant() {
 # refuse NAME REGEX MUTANT-DIR STEP ARGS...: the shipped step must fail with REGEX in its output; the mutant (if given) must pass.
 refuse() {
   local name=$1 re=$2 m=$3; shift 3
-  if S=$here "$@" > "$T/out" 2>&1; then fail "$name: accepted (must be refused)"
+  if S=$FXS "$@" > "$T/out" 2>&1; then fail "$name: accepted (must be refused)"
   elif grep -qE -- "$re" "$T/out"; then pass "$name: refused: $(grep -E -- "$re" "$T/out" | head -1 | cut -c1-160)"
   else fail "$name: refused for another reason: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
   [[ -z $m ]] && return
   if S=$m "$@" > "$T/mout" 2>&1; then pass "$name: MUTANT without the check goes green"; else fail "$name: mutant is still red: $(tail -2 "$T/mout" | tr '\n' ' ')"; fi
 }
-S=$here
+S=$FXS
 
 # --- (a) good site + good crates ------------------------------------------------------------------------------------
 echo "== (a) good site and good crates"
@@ -217,6 +242,61 @@ refuse "(f2) attestation JSON names another digest than the file" 'subject diges
 : > "$T/bad-digest"; echo fs-lib-1.1.0.crate > "$T/bad-attest"
 refuse "(f3) gh attestation verify refuses one .crate" 'no valid attestation of FreeSynergy-Net for crates/fs-lib/fs-lib-1.1.0.crate' "" c_attest "$C"
 : > "$T/bad-attest"
+# repository, tag and signer bound to the allow-list (item: ANY org repo may no longer attest ANY crate name)
+: > "$T/gh.log"; echo "fs-lib-1.1.0.crate repo=https://github.com/FreeSynergy-Net/fs-other" > "$T/gh-over"
+mutant skip-repo-bind verify-crate-attestations.sh '/sourceRepositoryURI") != repo: die/d'
+refuse "(f4) attestation by ANOTHER repository of the organisation than the allow-listed one" 'source repo .*fs-other.* is not the allow-listed repository https://github.com/FreeSynergy-Net/fs-lib' "$M" c_attest "$C"
+echo "abc-0.1.0.crate ref=refs/tags/v9.9.9" > "$T/gh-over"
+mutant skip-tag-bind verify-crate-attestations.sh '/sourceRepositoryRef") != ref: die/d'
+refuse "(f5) attestation at another tag than v<version>" 'source ref .*v9.9.9.* is not refs/tags/v0.1.0' "$M" c_attest "$C"
+echo "abc-0.1.0.crate signer=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" > "$T/gh-over"
+mutant skip-signer-bind verify-crate-attestations.sh '/buildSignerDigest") != signer_sha: die/d'
+refuse "(f6) attestation by another signer commit than the producer named" 'signer commit .*bbbb.* is not the one named by the producer' "$M" c_attest "$C"
+: > "$T/gh-over"
+# the class and the allow-lists (class 1 attested, class 2 imported)
+echo "== (f7)-(f20) classes, allow-list and import list"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" zed 1.0.0 attested
+mutant skip-allowlist verify-crate-attestations.sh 's/^        if name not in sources: die(.*/        sources.setdefault(name, "https:\/\/github.com\/FreeSynergy-Net\/" + name)/'
+refuse "(f7) a crate name that is not on the allow-list (attested)" 'crate name zed is not on the crate source allow-list' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" old-kernel 0.5.0 imported; : > "$T/gh.log"
+c_attest "$T/c" > "$T/out" 2>&1 && grep -q '1 imported, not attested' "$T/out" && [[ $(wc -l < "$T/gh.log") == 3 ]] \
+  && pass "(f8) an imported crate with its exact listed triple passes without an attestation (gh ran for the 3 attested only): $(tail -1 "$T/out" | cut -c1-150)" || fail "(f8) listed import refused: $(tail -2 "$T/out")"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" old-other 1.0.0 imported
+mutant skip-triple verify-crate-attestations.sh '/not on the import list/d'
+refuse "(f9) imported crate whose triple is not listed" 'old-other-1.0.0.crate: class imported, but its triple .* is not on the import list' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" old-bad 0.1.0 imported
+refuse "(f10) imported crate listed with another sha256 (name and version alone are not enough)" 'old-bad-0.1.0.crate: class imported, but its triple' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 0.1.0 attested
+mutant skip-one-class verify-crate-attestations.sh '/one version, one class, one hash/d'
+refuse "(f11) an attested crate carries a (name, version) that class imported holds" 'class attested, but the import list holds dualx 0.1.0' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 0.2.0 imported
+mutant skip-shadow verify-crate-attestations.sh '/shadows a name of the crate source allow-list/d'
+refuse "(f12) an imported name that shadows a name of the allow-list" 'imported name dualx shadows a name of the crate source allow-list' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; rm "$T/c/crates-class.tsv"; mkmanifest "$T/c"
+refuse "(f13) crates tree without crates-class.tsv (the class is never inferred from a missing attestation)" 'crates-class.tsv is missing' "" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; sed -i 's/^abc\t0.1.0\tattested\t[0-9a-f]*/abc\t0.1.0\tattested\t0000000000000000000000000000000000000000000000000000000000000000/' "$T/c/crates-class.tsv"; mkmanifest "$T/c"
+mutant skip-class-sha verify-crate-attestations.sh '/if sha != ck: die/d'
+refuse "(f14) crates-class.tsv sha256 differs from the index row" 'crates-class.tsv: sha256 of crates/abc/abc-0.1.0.crate differs from its index row' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; printf 'ghost\t1.0.0\tattested\t%s\thttps://github.com/FreeSynergy-Net/ghost#v1.0.0#%s\n' "$(printf x | sha256sum | cut -d' ' -f1)" "$SIGNER" >> "$T/c/crates-class.tsv"; mkmanifest "$T/c"
+mutant skip-class-set verify-crate-attestations.sh 's/^if set(cls) != want: die(.*/pass/'
+refuse "(f15) crates-class.tsv names a crate that is not in the index" 'crates-class.tsv and the index rows differ: extra' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; sed -i '/^abc\t/d' "$T/c/crates-class.tsv"; mkmanifest "$T/c"
+refuse "(f16) crates-class.tsv lacks a crate of the index" 'crates-class.tsv and the index rows differ: extra \[\], missing .*abc' "" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; sed -i 's|^abc\t0.1.0\tattested\t\([0-9a-f]*\)\t.*|abc\t0.1.0\tattested\t\1\thttps://github.com/FreeSynergy-Net/fs-lib#v0.1.0#'$SIGNER'|' "$T/c/crates-class.tsv"; mkmanifest "$T/c"
+mutant skip-prov-repo verify-crate-attestations.sh '/if p\[0\] != sources\[name\]: die/d'
+echo "abc-0.1.0.crate repo=https://github.com/FreeSynergy-Net/fs-lib" > "$T/gh-over" # the attestation agrees with the producer's wrong claim: only the allow-list can refuse it
+refuse "(f17) the producer's provenance names another repository than the allow-list" 'provenance names repository .*fs-lib.*, the allow-list says .*abc' "$M" c_attest "$T/c"
+: > "$T/gh-over"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; sed -i 's|#v0.1.0#|#v0.2.0#|' "$T/c/crates-class.tsv"; mkmanifest "$T/c"
+mutant skip-prov-tag verify-crate-attestations.sh '/if p\[1\] != "v" + vers: die/d'
+echo "abc-0.1.0.crate ref=refs/tags/v0.2.0" > "$T/gh-over"
+refuse "(f18) the producer's provenance names another tag than v<version>" 'provenance tag .*v0.2.0.* is not v0.1.0' "$M" c_attest "$T/c"
+: > "$T/gh-over"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; sed -i 's|^abc\t0.1.0\tattested|abc\t0.1.0\tmaybe|' "$T/c/crates-class.tsv"; mkmanifest "$T/c"
+refuse "(f19) an unknown class" 'unknown class .maybe.' "" c_attest "$T/c"
+# the shipped lists are EMPTY: no attested crate and no imported crate passes with them
+S=$here c_attest "$C" > "$T/out" 2>&1 && fail "(f20) shipped (empty) allow-list accepted a crate" || { grep -q 'is not on the crate source allow-list' "$T/out" && pass "(f20) the shipped allow-list is empty: an attested crate is refused ($(tail -1 "$T/out" | cut -c1-110))" || fail "(f20) other reason: $(tail -1 "$T/out")"; }
+grep -c '^\[\[crate\]\]' "$here/../data/crate-sources.toml" "$here/../data/crate-import.toml" | grep -qv ':0$' && fail "(f21) a shipped data list is not empty" || pass "(f21) data/crate-sources.toml and data/crate-import.toml ship with no entry"
 
 # --- (h) a path with .. in a listing --------------------------------------------------------------------------------
 # h1: unsigned listing (crates MANIFEST.sha256); the server has the file at the top, curl would squash the .. and the file would land outside crates/
@@ -243,15 +323,22 @@ wmut() { # NAME REGEX SED: a mutant of crates.yml must be refused with REGEX
   if "$here/check-crates-workflow.sh" "$T/wf/crates.yml" "$T/wf/publish.yml" > "$T/out" 2>&1; then fail "$1: mutant accepted"
   elif grep -qE -- "$2" "$T/out"; then pass "$1: mutant refused: $(grep -E -- "$2" "$T/out" | head -1 | cut -c1-140)"; else fail "$1: refused for another reason: $(head -2 "$T/out")"; fi
 }
-wmut "(i) deploy-pages without the dry-run guard" 'deploy-pages.*must carry exactly' '/^      - id: deploy$/{n;d}'
+wmut "(i) deploy job without the dry-run guard" 'deploy must run only without dry_run' 's/ \&\& !inputs.dry_run }}/ }}/'
 wmut "(i) pages upload with another guard" 'upload-pages-artifact.*must carry exactly' 's/^      - if: \${{ !inputs.dry_run }}$/      - if: ${{ always() }}/'
 wmut "(i) dry_run default false" 'dry_run must be a boolean with default true' '/^      dry_run:$/,/default:/s/default: true/default: false/'
-wmut "(j) environment on the deploy job" 'has an environment' 's/^    concurrency:$/    environment: github-pages\n    concurrency:/'
+wmut "(j) environment on the deploy job" 'has an environment' 's/^    timeout-minutes: 10$/    environment: github-pages\n&/'
 wmut "(j) a secret in a step" 'names secrets' 's/^          GH_TOKEN: \${{ github.token }}$/          GH_TOKEN: ${{ secrets.GH_PAT }}/'
 wmut "(j) a test-only switch in the workflow" 'names a test-only switch' 's/^  PAGES_URL: "https:\/\/repository.freesynergy.net"$/&\n  FS_FETCH_SITE_TEST_HTTP: "1"/'
 wmut "(k) an action pinned by a tag" 'not pinned by a full 40-hex sha' 's/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346/deploy-pages@v5/'
 wmut "(k) a foreign action" 'only actions/\* may be used' 's/actions\/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9/someone\/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9/'
 wmut "(k) pages permission on a fetch job" 'job fetch-signed permissions' '/^  fetch-signed:$/,/^    outputs:$/s/^      contents: read$/      contents: read\n      pages: write/'
+# the id-token job is minimal (must 1): id-token only in deploy, deploy = deploy-pages alone, the workflow holds the pages group
+wmut "(k2) id-token on the assemble job" 'job assemble permissions must be|holds id-token' '/^  assemble:$/,/^  deploy:$/s/^      contents: read$/      contents: read\n      id-token: write/'
+wmut "(k2) a run step in the deploy job" 'deploy must be exactly one deploy-pages step' 's/^      - id: deploy$/      - run: echo hello\n&/'
+wmut "(k2) a checkout in the deploy job" 'deploy must be exactly one deploy-pages step' 's/^      - id: deploy$/      - uses: actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n&/'
+wmut "(k2) no pages concurrency group on the workflow" 'workflow must hold concurrency group pages' '/^concurrency:$/,/^  cancel-in-progress: false$/d'
+wmut "(k2) a job-level group in the deploy job" 'own concurrency group' 's/^    timeout-minutes: 10$/&\n    concurrency:\n      group: pages/'
+wmut "(k2) the unchanged check removed from assemble" 'assemble must run the unchanged check' 's/scripts\/fetch-site.sh --check-unchanged signed/echo skipped signed/'
 wmut "(k) push trigger" 'trigger must be workflow_dispatch only' 's/^on:$/on:\n  push:/'
 
 # --- more refusals: changed live roots, redirect, size bound, assemble and carry lists, top files ---------------------------
@@ -283,6 +370,39 @@ variant; rm "$T/v/crates/MANIFEST.sha256"; serve "$T/v"
 refuse "(s2) live crates/ with config.json but without MANIFEST.sha256" 'has config.json but no MANIFEST.sha256' "" c_crates_fetch
 newout; refuse "(t) https only: a plain http base outside test mode" 'BASE_URL must be https' "" env -u FS_FETCH_SITE_TEST_HTTP "$here/fetch-site.sh" "$URL" "$OUT" top
 refuse "(t2) test mode never widens to another host" 'BASE_URL must be https' "" "$here/fetch-site.sh" http://127.0.0.2:1 "$T/o-t2" top
+# --- the race of the full publish (must 2): the live crates/ must still be the tree carry-crates fetched -----------------------------
+echo "== (u) race: crates-only deploy between carry-crates and deploy"
+c_recheck() { "$S/recheck-live-crates.sh" "$URL" "$@"; }
+serve "$T/live"; CSHA=$("$S/assemble-site.sh" --list-sha "$C")
+c_recheck true "$CSHA" > "$T/out" 2>&1 && pass "(u) live crates/ still the carried one: accepted ($(tail -1 "$T/out"))" || fail "(u) unchanged live crates/ refused: $(tail -2 "$T/out")"
+variant; rm -rf "$T/v/crates"; serve "$T/v"; c_recheck false "" > "$T/out" 2>&1 && pass "(u) no crates/ then and none now: accepted" || fail "(u) absent crates/ refused: $(tail -2 "$T/out")"
+variant; addcrate "$T/v/crates" abc 0.2.0 attested; serve "$T/v"
+mutant skip-recheck-compare recheck-live-crates.sh '/the live crates\/ is no longer the tree carry-crates fetched/d'
+refuse "(u1) a crates-only deploy landed in between (new crate version live)" 'the live crates/ is no longer the tree carry-crates fetched' "$M" c_recheck true "$CSHA"
+serve "$T/live"
+mutant skip-recheck-new recheck-live-crates.sh '/that was not there when carry-crates looked/d' recheck-live-crates.sh '/the live crates\/ is no longer the tree carry-crates fetched/d'
+refuse "(u2) crates/ appeared since carry-crates saw none" 'that was not there when carry-crates looked' "$M" c_recheck false ""
+variant; rm -rf "$T/v/crates"; serve "$T/v"
+mutant skip-recheck-gone recheck-live-crates.sh 's/^  \[\[ \$present == false \]\] || { echo "error: the live crates\/ tree is gone.*/  :/'
+refuse "(u3) crates/ is gone since carry-crates fetched it" 'the live crates/ tree is gone since carry-crates fetched it' "$M" c_recheck true "$CSHA"
+refuse "(u4) no recorded list sha for a carried tree" 'no recorded sha256 list' "" c_recheck true ""
+# the publish.yml shape rows: the same rows as the crates workflow (deploy alone with id-token, the re-check job before it, the pages group)
+pmut() { # NAME REGEX SED: a mutant of publish.yml must be refused by test_publish_assemble.sh (shape part)
+  mkdir -p "$T/wf"; cp "$wfdir"/*.yml "$T/wf/"; sed -i -e "$3" "$T/wf/publish.yml"
+  cmp -s "$T/wf/publish.yml" "$wfdir/publish.yml" && { fail "$1: mutant changed nothing"; return; }
+  if (cd "$T" && "$here/test_publish_assemble.sh" "$T/wf/publish.yml") > "$T/out" 2>&1; then fail "$1: mutant accepted"
+  elif grep -qE -- "$2" "$T/out"; then pass "$1: mutant refused: $(grep -E -- "$2" "$T/out" | head -1 | cut -c1-140)"; else fail "$1: refused for another reason: $(head -2 "$T/out")"; fi
+}
+(cd "$T" && "$here/test_publish_assemble.sh" "$wfdir/publish.yml") > "$T/out" 2>&1 && pass "(u5) publish.yml passes the shape test with the re-check job" || fail "(u5) publish.yml refused: $(tail -3 "$T/out")"
+pmut "(u6) deploy without the re-check job in needs" 'deploy must need recheck-crates' 's/needs: \[sign, assemble, rpm-index-gate, recheck-crates\]/needs: [sign, assemble, rpm-index-gate]/'
+pmut "(u7) a run step in the deploy job of publish.yml" 'deploy must be exactly one deploy-pages step' 's/^      - id: deploy$/      - run: echo hello\n&/'
+pmut "(u8) id-token on the re-check job" 'recheck-crates permissions must be exactly contents: read|holds id-token' '/^  recheck-crates:$/,/^  deploy:$/s/^      contents: read$/      contents: read\n      id-token: write/'
+pmut "(u9) no pages group on the publish workflow" 'workflow must hold the concurrency group pages' '/^concurrency:$/,/^  cancel-in-progress: false$/d'
+pmut "(u10) a job-level group in the deploy job of publish.yml" 'deploy must not have its own concurrency group' 's/^    timeout-minutes: 10$/&\n    concurrency:\n      group: pages/'
+# --- bound of one file by kind (curl --max-filesize) ----------------------------------------------------------------------------------
+serve "$T/live"; mutant small-crate-bound fetch-site.sh 's/\[crate\]=\$((128 \* 1024 \* 1024))/[crate]=5/'
+newout; S=$M c_fetch crates > "$T/out" 2>&1 && fail "(n2) a .crate above the bound of its kind (lowered to 5 bytes in a copy): accepted" \
+  || { grep -q 'download failed: crates/crates/' "$T/out" && pass "(n2) a .crate above the bound of its kind (lowered to 5 bytes in a copy): refused: $(tail -1 "$T/out")" || fail "(n2) refused for another reason: $(tail -1 "$T/out")"; }
 grep -l 'FS_TEST_MUTANT\|FS_FETCH_SITE_TEST_HTTP' "$here"/*.sh | grep -v -e test_crates_only.sh -e fetch-site.sh -e check-crates-workflow.sh | grep -q . \
   && fail "a shipped script reads a test switch" || pass "no shipped script except fetch-site.sh (its 127.0.0.1 test mode) names a test switch"
 

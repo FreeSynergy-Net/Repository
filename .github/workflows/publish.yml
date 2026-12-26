@@ -1,5 +1,5 @@
 # DRAFT - never run yet (the rpm-index-gate job has never run; only `scripts/test-rpm-container.sh` was run locally in a container, see docs/en/README.md). A person triggers it (workflow_dispatch) after the strategy decision to publish; nothing runs on push.
-# Jobs: build, release-pkg, release-check (no secrets) -> sign (ONE job with the key, environment apt-signing: ONE approval per run; createrepo_c from the Ubuntu archive) -> assemble (NO secrets; the only job that uploads the Pages artifact; with with_crates it adds the verified crates/ tree) -> rpm-index-gate (createrepo_rs, NO key) -> deploy (needs all three).
+# Jobs: build, release-pkg, release-check (no secrets) -> sign (ONE job with the key, environment apt-signing: ONE approval per run; createrepo_c from the Ubuntu archive) -> assemble (NO secrets; the only job that uploads the Pages artifact; with with_crates it adds the verified crates/ tree) -> rpm-index-gate (createrepo_rs, NO key) -> recheck-crates (NO key, no id-token: the live crates/ must still be what carry-crates fetched) -> deploy (deploy-pages alone, the only job with id-token; needs all four). A deploy run holds the concurrency group `pages` for the whole run.
 # carry-crates (NO secrets, NO key): a Pages deploy replaces the whole site, so without with_crates the crates/ tree of the LIVE site (put there by crates.yml) is
 # fetched (scripts/fetch-site.sh), verified (scripts/verify-crates.sh: manifest, index rows vs .crate files, no extra file; scripts/verify-crate-attestations.sh:
 # attestation of every .crate) and carried along unchanged by assemble; a live crates/ that fails is a red run; no live crates/ yet = nothing to carry (notice).
@@ -40,6 +40,11 @@ on:
         default: ""
 permissions:
   contents: read
+# A deploy run holds the group `pages` for the WHOLE run (also while it waits for the signing approval), like crates.yml: no crates-only deploy lands between
+# carry-crates and deploy-pages. A run without deploy gets a group of its own and blocks nobody. (deploy has no job-level group: the same name twice would deadlock.)
+concurrency:
+  group: ${{ inputs.deploy && 'pages' || format('publish-{0}', github.run_id) }}
+  cancel-in-progress: false
 env:
   KEY_FPR: "16A4A3EE563AEF51FCF0C55DED7B57C4A1904342"
   BASE_URL: "https://repository.freesynergy.net/apt/"
@@ -453,7 +458,7 @@ jobs:
               if set(listed) != others: die("non-.crate files differ from MANIFEST.sha256: extra %r, missing %r" % (sorted(others - set(listed)), sorted(set(listed) - others)))
               for path, want in listed.items():
                   if sha(path) != want: die("sha256 differs from MANIFEST.sha256: " + path)
-          index_files = sorted(others - {"config.json"})
+          index_files = sorted(others - {"config.json", "crates-class.tsv"})  # crates-class.tsv: the producer's class file, read and enforced by verify-crate-attestations.sh
           for path in index_files:
               if not NAME_RE.fullmatch(os.path.basename(path)) or path != index_path(os.path.basename(path)):
                   die("not a sparse-index path: " + path)
@@ -524,15 +529,34 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libxml2-utils xz-utils zstd
           cargo install createrepo_rs --version =0.1.9 --locked --root "$RUNNER_TEMP/tools"
           PATH=$RUNNER_TEMP/tools/bin:$PATH scripts/gate-createrepo.sh site/rpm/stable
+  recheck-crates:
+    # NO secrets, NO environment, NO id-token. The last step before deploy-pages, inside the pages group (workflow level): the live crates/ must still equal what
+    # carry-crates fetched, otherwise a crates-only deploy landed in between and this run would roll the crate index back. Red = nothing is deployed.
+    # With with_crates the crates/ tree is replaced on purpose (the artifact of the run the person named), so there is nothing to compare.
+    needs: [carry-crates, rpm-index-gate]
+    if: ${{ inputs.deploy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.with_crates }}
+        with:
+          persist-credentials: false
+      - name: The live crates/ is still the tree carry-crates fetched (same hash-list comparison as the carry step)
+        if: ${{ !inputs.with_crates }}
+        env:
+          PRESENT: ${{ needs.carry-crates.outputs.present }}
+          LIST_SHA: ${{ needs.carry-crates.outputs.list_sha }}
+        run: scripts/recheck-live-crates.sh "$PAGES_URL" "$PRESENT" "$LIST_SHA"
   deploy:
     # DRAFT: Pages deploy, not executed. Needs Settings > Pages > Source = GitHub Actions (owner decision).
-    needs: [sign, assemble, rpm-index-gate]
+    # deploy-pages ALONE: no checkout, no run step; the re-check of the live crates/ is the job recheck-crates right before it (same pages group, no id-token).
+    needs: [sign, assemble, rpm-index-gate, recheck-crates]
     if: ${{ inputs.deploy }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

@@ -7,13 +7,21 @@
 # A missing apt/ or rpm/ is an error (pre-condition: the first full publish was run once by a person). A missing crates/ (neither MANIFEST.sha256
 # nor config.json) prints a notice and leaves no crates/ folder; a crates/ with config.json but without MANIFEST.sha256 is an error.
 # Refused: redirects (any status but 200, and 404 only where named), a host other than the base, http, a name with `..`, `.`, an absolute path or other
-# characters, more than MAX_FILES files or MAX_BYTES bytes in one run, an existing non-empty OUTDIR.
+# characters, more than MAX_FILES files or MAX_BYTES bytes in one run, a single file above the bound of its kind (MAX_FILE_BYTES), an existing non-empty OUTDIR.
 # Usage: fetch-site.sh [--key KEY.asc --fingerprint FPR] BASE_URL OUTDIR PART...      (BASE_URL = https://host, no path, no trailing slash)
 #        fetch-site.sh --check-unchanged DIR BASE_URL      (the signed roots of DIR (InRelease per suite, absent suites, repomd.xml, index.html) still equal the live ones)
 # Tests only: FS_FETCH_SITE_TEST_HTTP=1 also allows exactly http://127.0.0.1:<port>. No workflow sets it (scripts/check-crates-workflow.sh refuses the name).
 set -euo pipefail
 MAX_BYTES=$((2 * 1024 * 1024 * 1024)) # all files of one run together
 MAX_FILES=20000                       # number of files of one run
+# Bytes of ONE file by kind (data, ONE place; curl --max-filesize, so a bad live site cannot fill the runner with one file). The kind is read from the name.
+declare -A MAX_FILE_BYTES=(
+  [crate]=$((128 * 1024 * 1024))      # *.crate
+  [deb]=$((512 * 1024 * 1024))        # *.deb
+  [rpm]=$((512 * 1024 * 1024))        # *.rpm
+  [meta]=$((256 * 1024 * 1024))       # everything else: Release, Packages, repodata, index rows, manifest, key and top files
+)
+file_kind() { case $1 in *.crate) echo crate ;; *.deb) echo deb ;; *.rpm) echo rpm ;; *) echo meta ;; esac; }
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck disable=SC1091
 source "$here/site-index-lib.sh"
@@ -39,13 +47,14 @@ nfiles=0 nbytes=0
 
 # get REL DEST [404ok]: one file; exit 1 (only with 404ok) when the server says 404; any other status but 200 is an error (redirects included).
 get() {
-  local rel=$1 dest=$2 code size
+  local rel=$1 dest=$2 code size kind bound
   safe_rel "$rel" || fs_die "unsafe path: $rel"
   nfiles=$((nfiles + 1))
   [[ $nfiles -le $MAX_FILES ]] || fs_die "too many files (more than $MAX_FILES)"
   mkdir -p "$(dirname "$dest")" || fs_die "cannot create the folder of $dest"
+  kind=$(file_kind "$rel"); bound=${MAX_FILE_BYTES[$kind]}; [[ $((MAX_BYTES - nbytes + 1)) -ge $bound ]] || bound=$((MAX_BYTES - nbytes + 1))
   code=$(curl --proto "$proto" --proto-redir "$proto" --max-redirs 0 -sS --retry 3 --connect-timeout 20 --max-time 900 \
-    --max-filesize "$((MAX_BYTES - nbytes + 1))" -o "$dest.part" -w '%{http_code}' "$base/$rel" < /dev/null) || { rm -f "$dest.part"; fs_die "download failed: $rel"; }
+    --max-filesize "$bound" -o "$dest.part" -w '%{http_code}' "$base/$rel" < /dev/null) || { rm -f "$dest.part"; fs_die "download failed: $rel"; }
   if [[ $code == 404 && ${3:-} == 404ok ]]; then rm -f "$dest.part"; nfiles=$((nfiles - 1)); return 1; fi
   [[ $code == 200 ]] || { rm -f "$dest.part"; fs_die "HTTP $code for $rel (only 200 is accepted; redirects are refused)"; }
   size=$(stat -c %s "$dest.part"); nbytes=$((nbytes + size))

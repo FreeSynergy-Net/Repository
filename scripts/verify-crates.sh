@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check a crates tree (the artifact `crates-site` of index-nightly, or crates/ of the live site) by its own data; nothing in it is executed.
-#   MANIFEST.sha256 ("<64 hex>  <path>" lines) names EXACTLY the non-.crate files (config.json and the sparse index files), each with its sha256;
+#   MANIFEST.sha256 ("<64 hex>  <path>" lines) names EXACTLY the non-.crate files (config.json, the sparse index files and the class file crates-class.tsv), each with its sha256;
 #   every index file lies where the sparse-index layout puts its crate name (1/, 2/, 3/<c>/, <ab>/<cd>/); every row has name, vers, cksum;
 #   the .crate files are EXACTLY the ones the rows name, at CRATE_PATH, and the sha256 of each equals the cksum of its row (no extra, no missing file);
 #   only plain files and folders, safe names, a bounded size. The manifest is REQUIRED here (fetch-site.sh needs it to know the names).
@@ -17,6 +17,7 @@ cd "$dir"
 exec python3 -I - "$mode" <<'PY'
 import hashlib, json, os, re, sys
 CRATE_PATH = "crates/{name}/{name}-{vers}.crate"  # relative to the root of the crates tree (as in job assemble of publish.yml)
+CLASS_FILE = "crates-class.tsv"  # the producer's class file (read by verify-crate-attestations.sh); named in the manifest, not an index file
 MAX_FILES = 20000                # bound (data, ONE place)
 MAX_BYTES = 2 * 1024 ** 3        # total bytes of all files
 PATH_RE = re.compile(r"[A-Za-z0-9._@+-]+(/[A-Za-z0-9._@+-]+)*")
@@ -71,7 +72,7 @@ for path, want in listed.items():
 try:
     if not isinstance(json.load(open("config.json", encoding="utf-8")), dict): die("config.json is not a JSON object")
 except ValueError: die("config.json is not JSON")
-index_files = sorted(others - {"config.json"})
+index_files = sorted(others - {"config.json", CLASS_FILE})
 if not index_files: die("no index file")
 for path in index_files:
     if not NAME_RE.fullmatch(os.path.basename(path)) or path != index_path(os.path.basename(path)):

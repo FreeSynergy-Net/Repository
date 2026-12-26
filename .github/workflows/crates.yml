@@ -3,8 +3,10 @@
 # Pre-condition: the full publish (publish.yml, with the signing job) was run once by a person, so apt/ and rpm/ exist on the live site.
 # Jobs: fetch-signed (downloads the LIVE apt/, rpm/ and index.html by their signed index chain and verifies them with the pinned key: no extra, no missing
 # file) and fetch-crates (the artifact of one index-nightly run: run metadata checked, sparse index vs .crate files, attestation of every .crate)
-# -> deploy (assembles ONE site: the verified signed part byte-identical, crates/ new; checks that the live signed roots did not change meanwhile; with
-# dry_run (default) it only uploads the site as an ordinary artifact). A Pages deploy replaces the whole site, so publish.yml carries crates/ along.
+# -> assemble (NO id-token, no deploy right: assembles ONE site, the verified signed part byte-identical and crates/ new; checks that the live signed roots did not
+# change meanwhile; with dry_run (default) it only uploads the site as an ordinary artifact, otherwise as the Pages artifact) -> deploy (deploy-pages ALONE: no
+# checkout, no run step; it is the only job with id-token: write). The whole workflow holds the concurrency group `pages`, so no other deploy runs between the
+# unchanged check and the deploy. A Pages deploy replaces the whole site, so publish.yml carries crates/ along.
 # Threat model (honest): the checks protect against MISTAKES and against a changed live site or artifact, not against someone who can change this
 # workflow or the scripts. scripts/check-crates-workflow.sh (check.yml) keeps the shape: no secrets, no environment, pinned actions, dry run guard.
 # Pins: the same commit SHAs as in publish.yml.
@@ -30,6 +32,9 @@ on:
         default: true
 permissions:
   contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
 env:
   KEY_FPR: "16A4A3EE563AEF51FCF0C55DED7B57C4A1904342"
   BASE_URL: "https://repository.freesynergy.net/apt/"
@@ -150,18 +155,14 @@ jobs:
           path: crates-in
           retention-days: 3
           if-no-files-found: error
-  deploy:
+  assemble:
+    # NO id-token, NO pages permission: this job runs the repo's scripts over downloaded data, so it must not be able to mint tokens or deploy.
     needs: [fetch-signed, fetch-crates]
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     permissions:
       contents: read
-      pages: write
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -179,7 +180,7 @@ jobs:
           SIGNED_SHA: ${{ needs.fetch-signed.outputs.list_sha }}
           CRATES_SHA: ${{ needs.fetch-crates.outputs.list_sha }}
         run: scripts/assemble-site.sh --signed-sha "$SIGNED_SHA" --crates-sha "$CRATES_SHA" signed crates-in site
-      - name: The live signed roots are still the verified ones (this job holds the pages group, so no other deploy runs in between)
+      - name: The live signed roots are still the verified ones (this workflow holds the pages group, so no other deploy runs in between)
         run: scripts/fetch-site.sh --check-unchanged signed "$PAGES_URL"
       - name: Dry run - keep the assembled site as an ordinary artifact (no deploy)
         if: ${{ inputs.dry_run }}
@@ -193,6 +194,15 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
+  deploy:
+    # deploy-pages ALONE: no checkout, no run step, nothing from the repo runs with id-token: write.
+    needs: [assemble]
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    steps:
       - id: deploy
-        if: ${{ !inputs.dry_run }}
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

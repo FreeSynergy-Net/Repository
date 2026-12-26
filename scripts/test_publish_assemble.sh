@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shape of job `assemble` in publish.yml. Usage: test_publish_assemble.sh [WORKFLOW.yml]  (default .github/workflows/publish.yml)
 # Rules: assemble needs sign and carry-crates, has exactly permissions contents: read + actions: read, no secrets, no environment, no checkout, only actions/* uses; it is the ONLY job with
-# upload-pages-artifact; sign has none; rpm-index-gate and deploy need assemble; every `uses:` of the workflow is pinned by a full 40-hex sha; the inputs
+# upload-pages-artifact; deploy is deploy-pages alone and the only job with id-token; job recheck-crates (contents: read) re-checks the live crates/ right before it; the workflow holds the pages group for a deploy run; sign has none; rpm-index-gate and deploy need assemble; every `uses:` of the workflow is pinned by a full 40-hex sha; the inputs
 # crates_run_id (string, default "") and with_crates (boolean, default false) exist; the crates steps run only with with_crates; the Pages upload runs only with deploy.
 # It also RUNS the verify step of assemble on fixtures (good tree with and without MANIFEST.sha256; extra/missing .crate, wrong cksum, extra/missing/wrong index file,
 # bad paths, symlink, existing site/crates must be red). Fixtures live in a Python temporary directory below the current directory (never /tmp).
@@ -49,6 +49,26 @@ def needs(j):
 for j in ("rpm-index-gate", "deploy"):
     if "assemble" not in needs(j): bad(j + " must need assemble")
 if "rpm-index-gate" not in needs("deploy"): bad("deploy must keep rpm-index-gate in needs")
+# the race guard: deploy is deploy-pages alone (the only job with id-token), recheck-crates runs right before it in the same workflow-level pages group
+dp = jobs["deploy"]
+if len(dp.get("steps", [])) != 1 or not str(dp["steps"][0].get("uses", "")).startswith("actions/deploy-pages@") or "run" in dp["steps"][0]:
+    bad("deploy must be exactly one deploy-pages step (no checkout, no run step)")
+if "concurrency" in dp: bad("deploy must not have its own concurrency group (the workflow holds the pages group)")
+cc = str((w.get("concurrency") or {}).get("group", ""))
+if "'pages'" not in cc or "inputs.deploy" not in cc or (w.get("concurrency") or {}).get("cancel-in-progress") is not False:
+    bad("the workflow must hold the concurrency group pages for a deploy run (without cancel), got %r" % (w.get("concurrency"),))
+for j, d in jobs.items():
+    if j != "deploy" and "id-token" in str(d.get("permissions")): bad("job %s holds id-token (only deploy may)" % j)
+if "recheck-crates" not in needs("deploy"): bad("deploy must need recheck-crates")
+rcj = jobs.get("recheck-crates")
+if rcj is None: bad("job recheck-crates is missing")
+else:
+    if rcj.get("permissions") != {"contents": "read"}: bad("recheck-crates permissions must be exactly contents: read, got %r" % (rcj.get("permissions"),))
+    if "environment" in rcj or "secrets" in yaml.dump(rcj): bad("recheck-crates must have no environment and no secrets")
+    if sorted(needs("recheck-crates")) != ["carry-crates", "rpm-index-gate"]: bad("recheck-crates must need carry-crates and rpm-index-gate")
+    runs_ = [s.get("run", "") for s in rcj.get("steps", [])]
+    if not any("scripts/recheck-live-crates.sh" in r_ and "needs.carry-crates.outputs" in yaml.dump(rcj) for r_ in runs_): bad("recheck-crates must run scripts/recheck-live-crates.sh with the outputs of carry-crates")
+    if rcj["steps"][-1].get("if") != "${{ !inputs.with_crates }}": bad("the re-check step must be the last step and run without with_crates")
 for jn, d in jobs.items():
     for s in d.get("steps", []):
         u = s.get("uses")

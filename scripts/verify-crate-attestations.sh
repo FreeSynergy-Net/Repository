@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Every .crate of a crates tree (checked first by verify-crates.sh) must carry a build attestation of the organisation: `gh attestation verify` does the
-# cryptography with the flags below, then the JSON it printed is read again (the exit code alone is not trusted): a non-empty list; in EVERY entry
-# the predicate type, exactly one subject whose name is the file name and whose sha256 is the sha256 of the file, the OIDC issuer, a signer workflow
-# at a tag of the release workflow below, a GitHub-hosted runner and a source repo of the owner. Any failure = exit 1, the file is named.
-# Limit (honest): the tree does not say which repo and tag made a crate, so the source repo, source ref and signer commit are not pinned per crate
-# here (the index generator pins them when it writes the row). Needs gh and GH_TOKEN.
-# Usage: verify-crate-attestations.sh DIR
+# Every .crate of a crates tree (checked first by verify-crates.sh) belongs to ONE class, READ from the producer's file crates-class.tsv (named in
+# MANIFEST.sha256; the class is never inferred from a missing attestation):
+#   attested  the file carries a build attestation: `gh attestation verify` does the cryptography with the flags below, then the JSON it printed is read again
+#             (the exit code alone is not trusted): a non-empty list; in EVERY entry the predicate type, exactly one subject whose name is the file name and whose
+#             sha256 is the sha256 of the file, the OIDC issuer, a signer workflow at a tag of the release workflow below, a GitHub-hosted runner, the source
+#             repository EXACTLY the one data/crate-sources.toml allows for that crate name, the source ref EXACTLY refs/tags/v<version>, and the signer commit
+#             the one named in crates-class.tsv. A crate name that is not on the list is refused; so is an attested (name, version) that class imported holds.
+#   imported  an old-index crate, served unchanged, NOT attested: it passes only when its exact triple (name, version, sha256) is listed in data/crate-import.toml
+#             (and its name is not on data/crate-sources.toml). Nothing is claimed for it beyond "imported, integrity by the listed hash".
+# Both data files are read at the reviewed revision of this repository (next to the scripts), never from the downloaded tree. Any failure = exit 1, the file is named.
+# crates-class.tsv (one line per .crate, TAB separated, no other line): name, version, class, sha256 (equal to the index row cksum), provenance.
+#   provenance of attested: <repository URL>#<tag>#<40-hex signer commit>      provenance of imported: import:<40-hex commit of the frozen reference>
+# Needs gh and GH_TOKEN. Usage: verify-crate-attestations.sh DIR
 set -euo pipefail
 # The values of the attestation (data, ONE place; the same as the floors of the index generator in fs-tool-release).
 OWNER="FreeSynergy-Net"
@@ -14,21 +20,89 @@ PREDICATE_TYPE="https://slsa.dev/provenance/v1"
 OIDC_ISSUER="https://token.actions.githubusercontent.com"
 HOSTNAME_GH="github.com"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SOURCES="$here/../data/crate-sources.toml"   # allow-list: crate name -> the ONE repository that may attest it
+IMPORTS="$here/../data/crate-import.toml"    # class imported: exact triples (name, version, sha256)
 dir=${1:?usage: verify-crate-attestations.sh DIR}
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 "$here/verify-crates.sh" "$dir" > /dev/null
 "$here/verify-crates.sh" --list "$dir" > "$tmp/list"
+# The plan: every crate gets its class from crates-class.tsv and passes the data checks; prints "A<TAB>ck<TAB>rel<TAB>repo<TAB>tag<TAB>signer" for each crate that needs an attestation
+# and "I<TAB>rel" for each imported crate. Any refusal = exit 1.
+python3 -I - "$dir" "$tmp/list" "$SOURCES" "$IMPORTS" "https://$HOSTNAME_GH/$OWNER/" > "$tmp/plan" <<'PY' || exit 1
+import os, re, sys, tomllib
+root, listfile, sources_f, imports_f, owner_prefix = sys.argv[1:]
+NAME_RE = re.compile(r"[a-z0-9_-]+"); VERS_RE = re.compile(r"[0-9A-Za-z.+-]+"); SHA_RE = re.compile(r"[0-9a-f]{64}"); COMMIT_RE = re.compile(r"[0-9a-f]{40}")
+def die(m): print("error: " + m, file=sys.stderr); sys.exit(1)
+def load(path, what, keys):
+    try: data = tomllib.load(open(path, "rb"))
+    except (OSError, ValueError) as e: die("%s (%s) cannot be read: %s" % (what, os.path.basename(path), e))
+    if set(data) - {"crate"} or not isinstance(data.get("crate", []), list): die("%s: only [[crate]] entries are allowed" % what)
+    rows = data.get("crate", [])
+    for r in rows:
+        if not isinstance(r, dict) or set(r) != set(keys) or not all(isinstance(r[k], str) for k in keys): die("%s: every [[crate]] needs exactly %s as strings" % (what, ", ".join(keys)))
+        if not NAME_RE.fullmatch(r["name"]): die("%s: bad crate name %r" % (what, r["name"]))
+    return rows
+sources = {}
+for r in load(sources_f, "the crate source allow-list", ("name", "repository")):
+    if r["name"] in sources: die("the crate source allow-list names %s twice" % r["name"])
+    if not r["repository"].startswith(owner_prefix) or not re.fullmatch(r"[A-Za-z0-9._/:-]+", r["repository"]): die("the crate source allow-list: repository of %s is not of the owner: %r" % (r["name"], r["repository"]))
+    sources[r["name"]] = r["repository"]
+imports = set()
+for r in load(imports_f, "the import list", ("name", "version", "sha256")):
+    t = (r["name"], r["version"], r["sha256"])
+    if not VERS_RE.fullmatch(r["version"]) or not SHA_RE.fullmatch(r["sha256"]): die("the import list: bad version or sha256 of %s" % r["name"])
+    if t in imports: die("the import list names %s %s twice" % (r["name"], r["version"]))
+    imports.add(t)
+import_versions = {(n, v) for n, v, _ in imports}
+crates = []
+for line in open(listfile).read().splitlines():
+    ck, rel = line.split(" ", 1)
+    m = re.fullmatch(r"crates/([^/]+)/\1-(.+)\.crate", rel)
+    if not m: die("unexpected crate path " + rel)
+    crates.append((ck, rel, m.group(1), m.group(2)))
+cls_path = os.path.join(root, "crates-class.tsv")
+if not os.path.isfile(cls_path) or os.path.islink(cls_path): die("crates-class.tsv is missing (the producer must write the class of every .crate; it is never inferred)")
+cls = {}
+lines = open(cls_path, encoding="utf-8").read().split("\n")
+if lines and lines[-1] == "": lines.pop()
+for line in lines:
+    f = line.split("\t")
+    if len(f) != 5: die("bad line in crates-class.tsv (need 5 TAB separated fields): " + line)
+    if (f[0], f[1]) in cls: die("crates-class.tsv names %s %s twice" % (f[0], f[1]))
+    cls[(f[0], f[1])] = f[2:]
+want = {(n, v) for _, _, n, v in crates}
+if set(cls) != want: die("crates-class.tsv and the index rows differ: extra %r, missing %r" % (sorted(set(cls) - want), sorted(want - set(cls))))
+imported = 0
+for ck, rel, name, vers in crates:
+    klass, sha, prov = cls[(name, vers)]
+    if sha != ck: die("crates-class.tsv: sha256 of %s differs from its index row" % rel)
+    if klass == "imported":
+        if not re.fullmatch(r"import:[0-9a-f]{40}", prov): die("%s: provenance of an imported crate must be import:<40-hex commit>, got %r" % (rel, prov))
+        if name in sources: die("%s: imported name %s shadows a name of the crate source allow-list" % (rel, name))
+        if (name, vers, ck) not in imports: die("%s: class imported, but its triple (name, version, sha256) is not on the import list" % rel)
+        print("I\t" + rel); imported += 1
+    elif klass == "attested":
+        if (name, vers) in import_versions: die("%s: class attested, but the import list holds %s %s (one version, one class, one hash)" % (rel, name, vers))
+        if name not in sources: die("%s: crate name %s is not on the crate source allow-list" % (rel, name))
+        p = prov.split("#")
+        if len(p) != 3 or not COMMIT_RE.fullmatch(p[2]): die("%s: provenance of an attested crate must be <repository>#<tag>#<40-hex signer commit>, got %r" % (rel, prov))
+        if p[0] != sources[name]: die("%s: provenance names repository %r, the allow-list says %r" % (rel, p[0], sources[name]))
+        if p[1] != "v" + vers: die("%s: provenance tag %r is not v%s" % (rel, p[1], vers))
+        print("\t".join(("A", ck, rel, p[0], p[1], p[2])))
+    else: die("%s: unknown class %r in crates-class.tsv (attested or imported)" % (rel, klass))
+PY
 n=0
-while read -r ck rel; do
+while IFS=$'\t' read -r kind ck rel repo tag signer; do
+  [[ $kind == A ]] || continue
   f=$dir/$rel
   [[ $(sha256sum "$f" | cut -d' ' -f1) == "$ck" ]] || { echo "error: sha256 of $rel differs from its index row" >&2; exit 1; }
   if ! gh attestation verify "$f" --owner "$OWNER" --signer-workflow "$SIGNER_WORKFLOW" --predicate-type "$PREDICATE_TYPE" \
     --cert-oidc-issuer "$OIDC_ISSUER" --hostname "$HOSTNAME_GH" --deny-self-hosted-runners --format json > "$tmp/out.json" 2> "$tmp/err" < /dev/null; then
     echo "error: no valid attestation of $OWNER for $rel: $(tail -3 "$tmp/err" | tr '\n' ' ')" >&2; exit 1
   fi
-  python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@refs/tags/" "https://$HOSTNAME_GH/$OWNER/" <<'PY' || exit 1
+  python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@refs/tags/" "$repo" "refs/tags/$tag" "$signer" <<'PY' || exit 1
 import json, sys
-path, name, digest, ptype, issuer, signer, repo = sys.argv[1:]
+path, name, digest, ptype, issuer, signer, repo, ref, signer_sha = sys.argv[1:]
 def die(m): print("error: attestation of %s: %s" % (name, m), file=sys.stderr); sys.exit(1)
 try: entries = json.load(open(path))
 except ValueError: die("the verify output is not JSON")
@@ -46,9 +120,12 @@ for e in entries:
     if not isinstance(cert, dict): die("no certificate")
     if cert.get("issuer") != issuer: die("issuer %r" % cert.get("issuer"))
     if not str(cert.get("buildSignerURI", "")).startswith(signer): die("signer %r is not the release workflow at a tag" % cert.get("buildSignerURI"))
+    if cert.get("buildSignerDigest") != signer_sha: die("signer commit %r is not the one named by the producer (%s)" % (cert.get("buildSignerDigest"), signer_sha))
     if cert.get("runnerEnvironment") != "github-hosted": die("runner %r" % cert.get("runnerEnvironment"))
-    if not str(cert.get("sourceRepositoryURI", "")).startswith(repo): die("source repo %r is not of the owner" % cert.get("sourceRepositoryURI"))
+    if cert.get("sourceRepositoryURI") != repo: die("source repo %r is not the allow-listed repository %s of this crate" % (cert.get("sourceRepositoryURI"), repo))
+    if cert.get("sourceRepositoryRef") != ref: die("source ref %r is not %s" % (cert.get("sourceRepositoryRef"), ref))
 PY
   n=$((n + 1))
-done < "$tmp/list"
-echo "attestations verified: $n .crate file(s) of $OWNER"
+done < "$tmp/plan"
+imp=$(grep -c '^I' "$tmp/plan" || true)
+echo "attestations verified: $n .crate file(s) of $OWNER (repository and tag bound to the allow-list); $imp imported, not attested (exact triples of the import list)"

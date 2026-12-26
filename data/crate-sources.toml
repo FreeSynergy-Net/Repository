@@ -1,0 +1,10 @@
+# Crate source allow-list (data, read by scripts/verify-crate-attestations.sh at the reviewed revision of THIS repository, never from downloaded data).
+# One entry per crate name of the NEW line (class "attested"): the ONE repository whose release workflow may attest that crate. The verifier requires that the
+# attestation names exactly this repository (sourceRepositoryURI) and the tag v<version> of the crate (sourceRepositoryRef refs/tags/v<version>); a crate name
+# that is not listed here is refused. The names of imported old-index crates (data/crate-import.toml) must NOT be listed here.
+# The real content comes from fs-tool-release (a signed list: crate name, repository, tag, signer commit); until that producer exists this file is edited by a
+# reviewed commit of this repository. It ships EMPTY on purpose: with no entry, no attested crate passes.
+#
+# [[crate]]
+# name = "fs-example"
+# repository = "https://github.com/FreeSynergy-Net/fs-example"

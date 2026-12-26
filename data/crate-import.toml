@@ -1,0 +1,12 @@
+# Imported old-index crates (data, read by scripts/verify-crate-attestations.sh at the reviewed revision of THIS repository, never from downloaded data).
+# Class "imported": bytes that were built before attestation existed and are served unchanged. They are NOT attested. A crate of this class passes only when the
+# exact triple (name, version, sha256) of its file is listed here, and the producer's file crates-class.tsv says "imported" for it. One (name, version) lives in
+# ONE class with ONE hash: an attested crate may never carry a (name, version) listed here, and a name listed here may not be on data/crate-sources.toml.
+# After the old index is deleted this file is the ONLY integrity source of these bytes (the old index checksum is gone): never edit a hash by hand; the list
+# only shrinks after the last import refresh (a version may be dropped, never added).
+# The real content comes from fs-tool-release (the reviewed import data). It ships EMPTY on purpose: with no entry, no imported crate passes.
+#
+# [[crate]]
+# name = "fs-old-example"
+# version = "0.1.0"
+# sha256 = "<64 hex of the .crate file>"
