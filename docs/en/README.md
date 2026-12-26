@@ -11,6 +11,7 @@ apt/dists/<suite>/main/binary-amd64/Packages{,.gz,.xz}
 apt/pool/<suite>/<prefix>/<package>/<package>_<version>_<arch>.deb
 rpm/RPM-GPG-KEY-freesynergy                 public key (same key as apt)
 rpm/stable/{*.rpm,repodata/}                the ONE dnf channel = all version-tagged releases and pre-releases (never an untagged build); repodata/repomd.xml.asc = detached signature (repo_gpgcheck=1)
+crates/{config.json,MANIFEST.sha256,<index files>,crates/<name>/<name>-<version>.crate}   the crate repository (only after crates.yml ran; see "Crates-only deploy")
 ```
 
 `freesynergy-release` (built by `fs-blueprint package release --fingerprint <pinned FPR> --pages-url https://repository.freesynergy.net`) points dnf at `<pages>/rpm/stable` (ONE section `[freesynergy]`, `name=FreeSynergy`, enabled) with `gpgcheck=1` and `repo_gpgcheck=1`.
@@ -65,6 +66,32 @@ Local gate (podman, throwaway Fedora container, throwaway key only inside it): `
 `snapshot.yml` (draft, started by a person with `workflow_dispatch`: `repo`, `ref` = `main` or a full commit SHA that is an ancestor of origin/main (branches and tags are refused in the first job, before build and sign; `scripts/snapshot-check-ref.sh`, test `scripts/test_snapshot_ref.sh`); job `sign` checks again, before it touches a secret, that the built commit (recorded by each build) equals the verified one (`scripts/snapshot-verify-built.sh`), `package`, `key_ref`) builds ONE repository in CI (no secrets), signs in the environment `apt-signing` (same secrets, nothing new) and uploads the rpm files plus `.rpm.asc` to the rolling pre-release `snapshot` of this repository (3 versions per package and architecture, `scripts/snapshot-retain.sh`). Version: `<next>~snapshot.<UTC stamp>.g<sha7>` (`scripts/snapshot-version.sh`; sorts after the last and before the next release). `publish.yml` does NOT take it (only version-tagged releases go into the one channel `rpm/stable`): it is a download for testers. Nothing built locally ever goes in.
 
 Checks added in the same step as the signing (scripts, each with a counter-test in `test_verify.sh` / `test_snapshot_ref.sh`): `check-rpm-signed.sh` (plain `rpm -K` exits 0 for an UNSIGNED package; the text `digests signatures OK` is required), `check-release-pkg.sh` (own job `release-check` WITHOUT environment and secrets, before `freesynergy-release` is signed; the package is never unpacked: its payload is listed and must hold exactly the key file and the repo file as regular files, then each is read to stdout; both files exactly root:root, 0644 with the expected flags (repo file `%config(noreplace)`); no scriptlets, triggers, obsoletes or conflicts, as far as the checking rpm knows them: `release-check` runs in a Fedora 45 container pinned by digest (rpm 6.1, which also knows `%preuntrans`/`%postuntrans`) and the script refuses an rpm without those tags; no dependencies except `rpmlib()` and the package's own `config()`/name provides; the key is the pinned primary key; the repo file has a strict line form (no continuation lines, no spaces around `=`) and exactly the expected `baseurl`, `enabled`, `gpgcheck`, `repo_gpgcheck`, `gpgkey`. The key job `sign` only compares the sha256 of the package with the one `release-check` approved), and `pubkey.sh` for the published key in `snapshot.yml` as in `publish.yml`.
+
+## Crates-only deploy (`crates.yml`; draft, never run)
+
+What it does: it puts a new `crates/` tree (the sparse crate index, `config.json`, `MANIFEST.sha256` and the `.crate` files) into the Pages site WITHOUT the signing job: no environment, no secrets, no key. It signs nothing. A Pages deploy replaces the whole site, so it takes the signed `apt/`, `rpm/` and the top files of the LIVE site unchanged and only adds `crates/`.
+
+Order:
+1. A person runs the full `publish` once (with the signing job): this makes `apt/` and `rpm/` on the live site. This is the pre-condition; without it `crates.yml` fails.
+2. Then `crates.yml` runs, the first time with `dry_run` on (the default), then without it.
+3. Every later full `publish` carries the live `crates/` along (job `carry-crates`, see below); with `with_crates` it takes the new tree of the given run instead.
+
+Inputs:
+1. `crates_run_id`: the run id of the `index-nightly` run of `FreeSynergy-Net/fs-tool-release` that made the crates tree (digits only; the run must be a successful run of that workflow on `main`, the same check as in `publish.yml`).
+2. `key_ref`: full commit SHA of fs-release from which `release-signing-key.asc` is read (as in `publish.yml`; the fingerprint is pinned in the workflow).
+3. `crates_artifact`: the artifact name in that run, default `crates-site` (the name `index-nightly` uses today).
+4. `dry_run`: on by default: the assembled site is uploaded as the ordinary artifact `crates-only-site` and NOT deployed.
+
+What it verifies:
+1. Job `fetch-signed` (no deploy rights): `scripts/fetch-site.sh` downloads only the files a SIGNED index names, never a directory listing: `InRelease`/`Release.gpg` -> `Release` -> `Packages` -> each `.deb`; `repomd.xml.asc` -> `repomd.xml` -> `primary` -> each `.rpm`; every signature is checked with the pinned key before a name in it is followed, every file is checked against its hash on arrival. Only https, no redirect, at most 2 GiB and 20000 files, no name with `..`, `.` or an absolute path. Then `scripts/verify-site.sh`: `verify-apt.sh` per suite, `verify-repomd.sh`, `check-rpm-signed.sh` for every `.rpm`, and the top files (`index.html`, the apt key and sources files, `rpm/freesynergy.repo`, `rpm/RPM-GPG-KEY-freesynergy`) must be byte for byte what `make-site.sh` and `pubkey.sh` make from the verified tree and the pinned key; `rpm/freesynergy-release.noarch.rpm` must be signed and equal to the one in the channel. The tree must hold EXACTLY the named files (no extra file, no missing file, no link).
+2. Job `fetch-crates`: the run metadata, then `scripts/verify-crates.sh` (`MANIFEST.sha256` names exactly the non-`.crate` files with their sha256; each index row's `cksum` is the sha256 of the `.crate` it names; no extra and no missing `.crate`), then `scripts/verify-crate-attestations.sh` (`gh attestation verify` for every `.crate` with `--owner FreeSynergy-Net`, the signer workflow of fs-tool-release, predicate type, OIDC issuer and host; the printed JSON is checked again: subject name and digest equal the file).
+3. Job `deploy` (only on `main`; `pages: write` and `id-token: write` only here): `scripts/assemble-site.sh` builds ONE site; `apt/`, `rpm/` and the top files must be byte-identical to what was verified (recursive sha256 list before and after, and equal to the list the verifying job recorded); `crates/` is new. Then `fetch-site.sh --check-unchanged` checks that the live signed roots did not change since the fetch (the job holds the `pages` concurrency group, so no other deploy runs in between). Only without `dry_run`: `upload-pages-artifact` and `deploy-pages`.
+
+What it does NOT do: it signs nothing and changes nothing in `apt/` or `rpm/`; it does not look into a `.crate` beyond its hash and its attestation; it cannot pin the source repo and tag of each crate (the tree does not name them; the index generator pins them when it writes a row); it does not protect against someone who can change the workflow or the scripts.
+
+Carry-along in `publish.yml`: job `carry-crates` (no secrets, no key) runs `fetch-site.sh ... crates` (names from `MANIFEST.sha256` and the index rows), `verify-crates.sh` and `verify-crate-attestations.sh` on the live `crates/`; job `assemble` copies it into the site only when its sha256 list equals the one `carry-crates` recorded. A live `crates/` that fails is a red run. No `crates/` on the live site yet = a notice, nothing to carry.
+
+Tests: `scripts/test_crates_only.sh` (a local fixture site made by the repo's own scripts, throwaway keys, a local server on 127.0.0.1; every refusal row has a mutant that turns it green) and `scripts/check-crates-workflow.sh` (shape of `crates.yml`). Open points: see CHECKLIST.md, section "Crates-only deploy".
 
 ## Switching on GitHub Pages (owner, once; not done by agents)
 
