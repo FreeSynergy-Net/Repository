@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shape of job `assemble` in publish.yml. Usage: test_publish_assemble.sh [WORKFLOW.yml]  (default .github/workflows/publish.yml)
-# Rules: assemble has exactly permissions contents: read + actions: read, no secrets, no environment, no checkout, only actions/* uses; it is the ONLY job with
+# Rules: assemble needs sign and carry-crates, has exactly permissions contents: read + actions: read, no secrets, no environment, no checkout, only actions/* uses; it is the ONLY job with
 # upload-pages-artifact; sign has none; rpm-index-gate and deploy need assemble; every `uses:` of the workflow is pinned by a full 40-hex sha; the inputs
 # crates_run_id (string, default "") and with_crates (boolean, default false) exist; the crates steps run only with with_crates; the Pages upload runs only with deploy.
 # It also RUNS the verify step of assemble on fixtures (good tree with and without MANIFEST.sha256; extra/missing .crate, wrong cksum, extra/missing/wrong index file,
@@ -28,7 +28,7 @@ else:
         bad("assemble permissions must be exactly contents: read and actions: read, got %r" % (a.get("permissions"),))
     if "environment" in a: bad("assemble must have no environment")
     if "secrets" in yaml.dump(a): bad("assemble mentions secrets")
-    if a.get("needs") != "sign": bad("assemble must need sign")
+    if a.get("needs") != ["sign", "carry-crates"]: bad("assemble must need exactly sign and carry-crates")
     for s in a["steps"]:
         u = s.get("uses", "")
         if "checkout" in u: bad("assemble must not check out code")

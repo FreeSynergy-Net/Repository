@@ -1,5 +1,8 @@
 # DRAFT - never run yet (the rpm-index-gate job has never run; only `scripts/test-rpm-container.sh` was run locally in a container, see docs/en/README.md). A person triggers it (workflow_dispatch) after the strategy decision to publish; nothing runs on push.
 # Jobs: build, release-pkg, release-check (no secrets) -> sign (ONE job with the key, environment apt-signing: ONE approval per run; createrepo_c from the Ubuntu archive) -> assemble (NO secrets; the only job that uploads the Pages artifact; with with_crates it adds the verified crates/ tree) -> rpm-index-gate (createrepo_rs, NO key) -> deploy (needs all three).
+# carry-crates (NO secrets, NO key): a Pages deploy replaces the whole site, so without with_crates the crates/ tree of the LIVE site (put there by crates.yml) is
+# fetched (scripts/fetch-site.sh), verified (scripts/verify-crates.sh: manifest, index rows vs .crate files, no extra file; scripts/verify-crate-attestations.sh:
+# attestation of every .crate) and carried along unchanged by assemble; a live crates/ that fails is a red run; no live crates/ yet = nothing to carry (notice).
 # The site is rebuilt completely from the signed releases (stateless; the releases stay the source of truth). Both suites are rebuilt,
 # because a Pages deploy replaces the whole site.
 # Pins: all actions by commit SHA, each checked against its tag with gh api on 2026-11-23 (annotated tags dereferenced). No placeholder is left.
@@ -285,11 +288,48 @@ jobs:
           name: apt-site
           path: site
           retention-days: 3
+  carry-crates:
+    # NO secrets, NO environment, no key. Always runs (so assemble is never skipped); does work only without with_crates. Downloads the live crates/ by its own
+    # MANIFEST.sha256 and index rows (never a listing), verifies it and hands it to assemble with the sha256 of its file list (assemble compares it).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      attestations: read
+    outputs:
+      present: ${{ steps.carry.outputs.present }}
+      list_sha: ${{ steps.carry.outputs.list_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.with_crates }}
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the live crates/ tree (index rows vs .crate files, no extra file, attestation of every .crate); none live yet = notice, nothing to carry
+        id: carry
+        if: ${{ !inputs.with_crates }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          scripts/fetch-site.sh "$PAGES_URL" live crates
+          if [[ ! -d live/crates ]]; then echo "::notice::no crates/ on the live site yet: nothing to carry along"; echo "present=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          scripts/verify-crates.sh live/crates
+          scripts/verify-crate-attestations.sh live/crates
+          echo "present=true" >> "$GITHUB_OUTPUT"
+          echo "list_sha=$(scripts/assemble-site.sh --list-sha live/crates)" >> "$GITHUB_OUTPUT"
+      - if: ${{ !inputs.with_crates && steps.carry.outputs.present == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crates-live
+          path: live/crates
+          retention-days: 3
+          if-no-files-found: error
   assemble:
     # The ONLY job that uploads the Pages artifact. NO secrets, NO environment, NO checkout, runs no downloaded script (data only). It takes the signed apt-site of job sign
-    # unchanged; with with_crates it adds the verified crates/ tree (file set and sha256 equal to MANIFEST.sha256) next to rpm/ and apt/. Any failure = red job, deploy needs it.
+    # unchanged; with with_crates it adds the verified crates/ tree (file set and sha256 equal to MANIFEST.sha256) next to rpm/ and apt/; without it, the live crates/
+    # verified by job carry-crates (sha256 list equal to its output). Any failure = red job, deploy needs it.
     # scripts/test_publish_assemble.sh (check.yml) keeps this shape.
-    needs: sign
+    needs: [sign, carry-crates]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -440,6 +480,26 @@ jobs:
           test ! -e site/crates && test ! -L site/crates || { echo "::error::site/crates already exists"; exit 1; }
           mkdir site/crates
           cp -a crates-in/. site/crates/
+      - name: Download the live crates/ tree verified by job carry-crates (data only; never executed)
+        if: ${{ !inputs.with_crates && needs.carry-crates.outputs.present == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: crates-live
+          path: crates-live
+      - name: Carry the live crates/ tree along (its sha256 list must be the one job carry-crates verified)
+        if: ${{ !inputs.with_crates && needs.carry-crates.outputs.present == 'true' }}
+        env:
+          LIST_SHA: ${{ needs.carry-crates.outputs.list_sha }}
+        run: |
+          set -euo pipefail
+          [[ $LIST_SHA =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no sha256 list from carry-crates"; exit 1; }
+          test -z "$(find crates-live ! -type f ! -type d -print -quit)" || { echo "::error::crates-live contains a link or special file"; exit 1; }
+          test -z "$(find crates-live -type f -links +1 -print -quit)" || { echo "::error::crates-live contains a hard link"; exit 1; }
+          got=$(cd crates-live && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)
+          [[ $got == "$LIST_SHA" ]] || { echo "::error::crates-live is not the tree carry-crates verified"; exit 1; }
+          test ! -e site/crates && test ! -L site/crates || { echo "::error::site/crates already exists"; exit 1; }
+          mkdir site/crates
+          cp -a crates-live/. site/crates/
       - if: ${{ inputs.deploy }}
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

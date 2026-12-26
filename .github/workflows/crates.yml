@@ -1,0 +1,198 @@
+# DRAFT - never run yet. Crates-only deploy: puts a new crates/ tree (sparse crate index + .crate files) into the Pages site WITHOUT the signing job.
+# A person starts it (workflow_dispatch); nothing runs on push. NO environment, NO secrets, NO key: it signs nothing.
+# Pre-condition: the full publish (publish.yml, with the signing job) was run once by a person, so apt/ and rpm/ exist on the live site.
+# Jobs: fetch-signed (downloads the LIVE apt/, rpm/ and index.html by their signed index chain and verifies them with the pinned key: no extra, no missing
+# file) and fetch-crates (the artifact of one index-nightly run: run metadata checked, sparse index vs .crate files, attestation of every .crate)
+# -> deploy (assembles ONE site: the verified signed part byte-identical, crates/ new; checks that the live signed roots did not change meanwhile; with
+# dry_run (default) it only uploads the site as an ordinary artifact). A Pages deploy replaces the whole site, so publish.yml carries crates/ along.
+# Threat model (honest): the checks protect against MISTAKES and against a changed live site or artifact, not against someone who can change this
+# workflow or the scripts. scripts/check-crates-workflow.sh (check.yml) keeps the shape: no secrets, no environment, pinned actions, dry run guard.
+# Pins: the same commit SHAs as in publish.yml.
+name: crates
+on:
+  workflow_dispatch:
+    inputs:
+      crates_run_id:
+        description: "Run id of the index-nightly run of FreeSynergy-Net/fs-tool-release that made the crates artifact (digits only)"
+        type: string
+        required: true
+      key_ref:
+        description: "Commit SHA of fs-release from which release-signing-key.asc is read (reviewed commit, not a branch)"
+        type: string
+        required: true
+      crates_artifact:
+        description: "Name of the artifact of that run that holds the crates tree"
+        type: string
+        default: "crates-site"
+      dry_run:
+        description: "Dry run: assemble and upload the site as an ordinary artifact, do NOT deploy (on by default)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+env:
+  KEY_FPR: "16A4A3EE563AEF51FCF0C55DED7B57C4A1904342"
+  BASE_URL: "https://repository.freesynergy.net/apt/"
+  PAGES_URL: "https://repository.freesynergy.net"
+  KEY_REF: ${{ inputs.key_ref }}
+jobs:
+  fetch-signed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      list_sha: ${{ steps.verify.outputs.list_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends gnupg gpgv rpm xz-utils zstd
+      - name: Public project key (from fs-release at the given commit; primary key only, the fingerprint is pinned above)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $KEY_REF =~ ^[0-9a-f]{40}$ ]] || { echo "::error::key_ref must be a full commit SHA"; exit 1; }
+          gh api "repos/FreeSynergy-Net/fs-tool-release/contents/release-signing-key.asc?ref=$KEY_REF" --jq .content | base64 -d > "$RUNNER_TEMP/raw.asc"
+          scripts/pubkey.sh "$RUNNER_TEMP/raw.asc" "$KEY_FPR" "$RUNNER_TEMP/key.asc"
+      - name: Fetch the live apt/, rpm/ and index.html by their signed index chain (fails when apt/ or rpm/ is missing, on any signature or hash, on a redirect or an unsafe name)
+        run: scripts/fetch-site.sh --key "$RUNNER_TEMP/key.asc" --fingerprint "$KEY_FPR" "$PAGES_URL" signed apt rpm top
+      - name: Verify against the own signed indexes and the pinned key (exactly the named files; top files made again and compared) and record the sha256 list
+        id: verify
+        run: |
+          set -euo pipefail
+          scripts/verify-site.sh "$RUNNER_TEMP/key.asc" "$KEY_FPR" "$BASE_URL" signed
+          echo "list_sha=$(scripts/assemble-site.sh --list-sha signed)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-site
+          path: signed
+          retention-days: 3
+          if-no-files-found: error
+  fetch-crates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    outputs:
+      list_sha: ${{ steps.verify.outputs.list_sha }}
+    env:
+      # ONE data place for where the crates come from (the same values as job assemble of publish.yml). Plain values, no secrets.
+      CRATES_SOURCE_REPO: "FreeSynergy-Net/fs-tool-release"
+      CRATES_WORKFLOW_NAME: "index-nightly"
+      CRATES_WORKFLOW_PATH: ".github/workflows/index-nightly.yml"
+      CRATES_EVENTS: "schedule workflow_dispatch"
+      CRATES_BRANCH: "main"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Crates run id (a numeric run id of a successful run of the pinned workflow on the pinned branch, event and repositories from the data block above)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CRATES_RUN_ID: ${{ inputs.crates_run_id }}
+          CRATES_ARTIFACT: ${{ inputs.crates_artifact }}
+        run: |
+          set -euo pipefail
+          [[ $CRATES_RUN_ID =~ ^[0-9]+$ ]] || { echo "::error::crates_run_id must be digits only"; exit 1; }
+          [[ $CRATES_ARTIFACT =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::crates_artifact must be a plain name"; exit 1; }
+          cat > "$RUNNER_TEMP/check-run.py" <<'PY'
+          import json, os, sys
+          # Every field must be present and equal; a missing field is red. A fork pull_request run on a branch called main fails (event, head_repository).
+          want = {
+              "name": os.environ["CRATES_WORKFLOW_NAME"], "path": os.environ["CRATES_WORKFLOW_PATH"], "conclusion": "success",
+              "head_branch": os.environ["CRATES_BRANCH"],
+          }
+          try: run = json.load(sys.stdin)
+          except ValueError: print("::error::run metadata is not JSON"); sys.exit(1)
+          if not isinstance(run, dict): print("::error::run metadata is not an object"); sys.exit(1)
+          def field(*keys):
+              v = run
+              for k in keys:
+                  v = v.get(k) if isinstance(v, dict) else None
+              return v
+          got = {k: field(k) for k in want}
+          got["event"] = field("event")
+          got["head_repository"] = field("head_repository", "full_name")
+          got["repository"] = field("repository", "full_name")
+          bad = [k for k, v in want.items() if got[k] != v]
+          if got["event"] not in os.environ["CRATES_EVENTS"].split() or not isinstance(got["event"], str): bad.append("event")
+          for k in ("head_repository", "repository"):
+              if got[k] != os.environ["CRATES_SOURCE_REPO"]: bad.append(k)
+          if bad:
+              print("::error::the run is not an accepted run of %s (wrong or missing: %s): %r" % (os.environ["CRATES_SOURCE_REPO"], ", ".join(bad), got)); sys.exit(1)
+          print("run accepted: %r" % (got,))
+          PY
+          gh api "repos/$CRATES_SOURCE_REPO/actions/runs/$CRATES_RUN_ID" | python3 -I "$RUNNER_TEMP/check-run.py"
+      - name: Download the crates tree (data only; never executed)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.crates_artifact }}
+          path: crates-in
+          repository: ${{ env.CRATES_SOURCE_REPO }}
+          run-id: ${{ inputs.crates_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify the crates tree (manifest = the non-.crate files, each index row cksum = sha256 of its .crate, no extra, no missing file) and the attestation of every .crate
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          scripts/verify-crates.sh crates-in
+          scripts/verify-crate-attestations.sh crates-in
+          echo "list_sha=$(scripts/assemble-site.sh --list-sha crates-in)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crates-verified
+          path: crates-in
+          retention-days: 3
+          if-no-files-found: error
+  deploy:
+    needs: [fetch-signed, fetch-crates]
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-site
+          path: signed
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: crates-verified
+          path: crates-in
+      - name: Assemble ONE site (apt/, rpm/ and top files byte-identical to what was verified, crates/ new; sha256 lists before and after)
+        env:
+          SIGNED_SHA: ${{ needs.fetch-signed.outputs.list_sha }}
+          CRATES_SHA: ${{ needs.fetch-crates.outputs.list_sha }}
+        run: scripts/assemble-site.sh --signed-sha "$SIGNED_SHA" --crates-sha "$CRATES_SHA" signed crates-in site
+      - name: The live signed roots are still the verified ones (this job holds the pages group, so no other deploy runs in between)
+        run: scripts/fetch-site.sh --check-unchanged signed "$PAGES_URL"
+      - name: Dry run - keep the assembled site as an ordinary artifact (no deploy)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crates-only-site
+          path: site
+          retention-days: 3
+          if-no-files-found: error
+      - if: ${{ !inputs.dry_run }}
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+      - id: deploy
+        if: ${{ !inputs.dry_run }}
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

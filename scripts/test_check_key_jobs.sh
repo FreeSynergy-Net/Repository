@@ -37,4 +37,9 @@ nmut() { # NAME SED-EXPR: mutant of snapshot.yml
 }
 nmut "key job uses fs-tool-release@main" 's#(sign-files)@[0-9a-f]{40}#\1@main#'
 nmut "key job uses fs-tool-release with a short sha" 's#(sign-files)@[0-9a-f]{40}#\1@5fe1a1f7#'
+# the crates-only workflow: its own shape check passes; naming the signing environment or a key secret in it is refused by check-key-jobs.sh too
+"$here/check-crates-workflow.sh" "$wf/crates.yml" > /dev/null && ok "crates.yml passes check-crates-workflow.sh" || bad "crates.yml refused by check-crates-workflow.sh"
+rm -rf "$w/cw" && mkdir "$w/cw" && cp "$wf"/*.yml "$w/cw/" && sed -i 's/^    concurrency:$/    environment: apt-signing\n    concurrency:/' "$w/cw/crates.yml"
+"$c" "$w/cw/publish.yml" rpm-index-gate > /dev/null 2>&1 && bad "mutant accepted: crates.yml in environment apt-signing" || ok "mutant refused: crates.yml in environment apt-signing"
+"$here/check-crates-workflow.sh" "$w/cw/crates.yml" "$w/cw/publish.yml" > /dev/null 2>&1 && bad "mutant accepted by check-crates-workflow.sh: environment in crates.yml" || ok "mutant refused by check-crates-workflow.sh: environment in crates.yml"
 exit "$fail"
