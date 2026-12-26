@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Text only, no behaviour change: the draft no longer claims "one approval per run" or a required reviewer; the environments `apt-signing` and `github-pages` have only the deployment branch rule `main` (the owner decided on 26.12.2026: no approval per run). Comments in `publish.yml` and `snapshot.yml`, `docs/en` and `docs/de` README, CHECKLIST cards 8 and 9 corrected.
 - Crates-only deploy `.github/workflows/crates.yml` (draft, never run): puts a new `crates/` tree into the Pages site without the signing job (no environment, no secrets); takes the live signed `apt/`, `rpm/` and top files unchanged after verifying them against their own signed indexes and the pinned key; `dry_run` on by default.
 - New scripts: `fetch-site.sh` (downloads by the signed index chain only), `verify-site.sh`, `verify-crates.sh`, `verify-crate-attestations.sh`, `assemble-site.sh`, `site-index-lib.sh`, `check-crates-workflow.sh`; test `test_crates_only.sh` (refusal rows each with a mutant).
 - `publish.yml`: new job `carry-crates` carries the verified live `crates/` along (a Pages deploy replaces the whole site); job `assemble` needs it. Other behaviour unchanged.

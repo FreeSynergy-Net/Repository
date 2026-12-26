@@ -145,7 +145,7 @@ jobs:
     needs: [check, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Same environment and the same two secrets as publish.yml (only the signing subkey; deployment rule and reviewer are set by the owner). Nothing new is created.
+    # Same environment and the same two secrets as publish.yml (only the signing subkey; the deployment branch rule main is set by the owner; there is no required reviewer). Nothing new is created.
     environment: apt-signing
     permissions:
       contents: read

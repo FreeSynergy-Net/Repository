@@ -1,5 +1,5 @@
 # DRAFT - never run yet (the rpm-index-gate job has never run; only `scripts/test-rpm-container.sh` was run locally in a container, see docs/en/README.md). A person triggers it (workflow_dispatch) after the strategy decision to publish; nothing runs on push.
-# Jobs: build, release-pkg, release-check (no secrets) -> sign (ONE job with the key, environment apt-signing: ONE approval per run; createrepo_c from the Ubuntu archive) -> assemble (NO secrets; the only job that uploads the Pages artifact; with with_crates it adds the verified crates/ tree) -> rpm-index-gate (createrepo_rs, NO key) -> recheck-crates (NO key, no id-token: the live crates/ must still be what carry-crates fetched) -> deploy (deploy-pages alone, the only job with id-token; needs all four). A deploy run holds the concurrency group `pages` for the whole run.
+# Jobs: build, release-pkg, release-check (no secrets) -> sign (ONE job with the key, environment apt-signing: branch rule main only, no required reviewer, nobody approves a run; createrepo_c from the Ubuntu archive) -> assemble (NO secrets; the only job that uploads the Pages artifact; with with_crates it adds the verified crates/ tree) -> rpm-index-gate (createrepo_rs, NO key) -> recheck-crates (NO key, no id-token: the live crates/ must still be what carry-crates fetched) -> deploy (deploy-pages alone, the only job with id-token; needs all four). A deploy run holds the concurrency group `pages` for the whole run.
 # carry-crates (NO secrets, NO key): a Pages deploy replaces the whole site, so without with_crates the crates/ tree of the LIVE site (put there by crates.yml) is
 # fetched (scripts/fetch-site.sh), verified (scripts/verify-crates.sh: manifest, index rows vs .crate files, no extra file; scripts/verify-crate-attestations.sh:
 # attestation of every .crate) and carried along unchanged by assemble; a live crates/ that fails is a red run; no live crates/ yet = nothing to carry (notice).
@@ -11,7 +11,7 @@
 # freesynergy-release: job release-pkg builds it (no secrets, fs-blueprint at BLUEPRINT_SHA), release-check checks it (no secrets), sign signs it and puts it at rpm/freesynergy-release.noarch.rpm (also in rpm/stable).
 # Version of freesynergy-release = fs-blueprint version; when the key, the Pages URL or the repo file changes, --pkg-version MUST be raised in job release-pkg.
 # freesynergy-filesystem (INST-5): built by job release-pkg next to it (same pinned fs-blueprint, `package filesystem`), checked by release-check (scripts/check-filesystem-pkg.sh: exactly the six shared folders, unowned-dirs.sh empty), signed by sign (sha256 compared), lies in rpm/stable so dnf resolves `Requires: freesynergy-filesystem`.
-# Threat model (honest): the one-key-job rule protects against MISTAKES, not against someone who can change the workflow, the toolchain or the scripts. A person approves every run (environment); scripts/check-key-jobs.sh keeps the shape.
+# Threat model (honest): the one-key-job rule protects against MISTAKES, not against someone who can change the workflow, the toolchain or the scripts. No person approves a run (the environment has no required reviewer; the owner decided on 26.12.2026: no approval per run). What protects the signing job instead: the deployment branch rule (main only), the one-key-job shape that scripts/check-key-jobs.sh keeps, and the checks.
 # It uses the same environment apt-signing and the same two secrets; nothing new is created. The rpm steps below use the key only through scripts/sign-rpm.sh.
 #   upload-pages-artifact    = v5.0.0 fc324d3547104276b827a68afc52ff2a11cc49c9
 #   deploy-pages             = v5.0.1 368f82528645a54fb793d4d04e342629a3f51346
@@ -40,7 +40,7 @@ on:
         default: ""
 permissions:
   contents: read
-# A deploy run holds the group `pages` for the WHOLE run (also while it waits for the signing approval), like crates.yml: no crates-only deploy lands between
+# A deploy run holds the group `pages` for the WHOLE run (also while the sign job runs), like crates.yml: no crates-only deploy lands between
 # carry-crates and deploy-pages. A run without deploy gets a group of its own and blocks nobody. (deploy has no job-level group: the same name twice would deadlock.)
 concurrency:
   group: ${{ inputs.deploy && 'pages' || format('publish-{0}', github.run_id) }}
@@ -197,7 +197,7 @@ jobs:
           scripts/check-filesystem-pkg.sh "${files[0]}"
           echo "sha=$(sha256sum "${files[0]}" | cut -d" " -f1)" >> "$GITHUB_OUTPUT"
   sign:
-    # THE ONE job with the key (environment apt-signing = ONE approval per run). Only code that is already trusted runs here: actions/* and fs-release, the Ubuntu
+    # THE ONE job with the key (environment apt-signing: deployment branch rule main, no approval per run). Only code that is already trusted runs here: actions/* and fs-release, the Ubuntu
     # archive (rpm, gnupg, createrepo-c: the same trust level as the rpm and gnupg this job needs anyway) and our own scripts. NO cargo install, NO foreign `uses:`.
     # createrepo_rs (third-party Rust code) is NOT here: it runs afterwards in job rpm-index-gate WITHOUT the key and must produce the same index.
     # scripts/check-key-jobs.sh (check.yml) keeps this shape: exactly one job with secrets.GPG_, it is in apt-signing, nothing foreign in it.
@@ -206,7 +206,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Secrets GPG_PRIVATE_KEY (ONLY the signing subkey: gpg --export-secret-subkeys) and GPG_PASSPHRASE live in this environment only
-    # (Settings > Environments > apt-signing: deployment branch rule main, required reviewer = owner). Signing fails without the key.
+    # (Settings > Environments > apt-signing: deployment branch rule main only, NO required reviewer). Signing fails without the key.
     environment: apt-signing
     permissions:
       contents: read

@@ -32,7 +32,7 @@ Indexes are also served by hash (`by-hash`, `Acquire-By-Hash: yes`), so a republ
 
 ## Signing environment (owner, once; nothing of it exists yet)
 
-1. Settings > Environments > New environment `apt-signing`: deployment branches = `main` only, required reviewer = the owner.
+1. Settings > Environments > New environment `apt-signing`: deployment branches = `main` only, no required reviewer (nobody approves a run; the branch rule, the one-key-job shape and the checks protect the signing job).
 2. Secrets **only in that environment** (not in the repository or organisation): `GPG_PRIVATE_KEY` = export of the **signing subkey only**
    (`gpg --armor --export-secret-subkeys <subkey-fpr>!`; the primary key stays offline), `GPG_PASSPHRASE`. Fingerprints: primary `16A4 A3EE 563A EF51 FCF0 C55D ED7B 57C4 A190 4342`, signing subkey `372A 583D 05BF 8362 604C F25D E26A 2347 F2B1 C097`.
 3. Settings > Actions > General: enable "Require actions to be pinned to a full-length commit SHA".
@@ -56,7 +56,7 @@ Order matters, because signing a package changes its checksum: `fetch-releases.s
 `build-rpm.sh RPMDIR stable OUTDIR` (repodata by `createrepo_c` from the Ubuntu archive, in the key job) ->
 `sign-rpm.sh ... repo rpm/<channel>` (`repomd.xml.asc`). `gate-createrepo.sh` (job `rpm-index-gate`, NO key): createrepo_rs 0.1.9 (GPL-2.0, CI only, never shipped) rebuilds the index from the signed packages and must equal the index of the key job; a difference makes the run red and nothing is deployed (no fallback).
 
-One approval per run: publish.yml has exactly ONE job with the key, `sign` (environment `apt-signing`): rpm packages, index, repomd.xml and the apt suites are signed there. `scripts/check-key-jobs.sh` (check.yml, with 5 mutants in `test_check_key_jobs.sh`) keeps that shape: exactly one job with `secrets.GPG_`, in `apt-signing`, no `cargo install`, no foreign `uses:`, the gate in `deploy.needs`. Threat model (honest): it protects against MISTAKES, not against someone who can change the workflow, the toolchain or the scripts. Not yet shown live: the first real run (one approval, gate green); `scripts/test_fetch.sh` (red test: tagged releases and pre-releases go in, the untagged `snapshot` never) uses a fake `gh`, no network.
+One key job, no approval click: publish.yml has exactly ONE job with the key, `sign` (environment `apt-signing`: deployment branch rule `main` only, no required reviewer): rpm packages, index, repomd.xml and the apt suites are signed there. `scripts/check-key-jobs.sh` (check.yml, with 5 mutants in `test_check_key_jobs.sh`) keeps that shape: exactly one job with `secrets.GPG_`, in `apt-signing`, no `cargo install`, no foreign `uses:`, the gate in `deploy.needs`. Threat model (honest): it protects against MISTAKES, not against someone who can change the workflow, the toolchain or the scripts. Not yet shown live: the first real run (gate green; no approval is configured); `scripts/test_fetch.sh` (red test: tagged releases and pre-releases go in, the untagged `snapshot` never) uses a fake `gh`, no network.
 
 Local gate (podman, throwaway Fedora container, throwaway key only inside it): `scripts/test-rpm-container.sh RPMDIR` — install works; tampered package, tampered repomd.xml and unsigned package are refused; then the unowned-directory check (per package: itself + Requires chain, `unowned-dirs.sh`) and rpmlint (any E = red, W allowed).
 

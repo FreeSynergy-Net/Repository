@@ -29,7 +29,7 @@ Ein späterer Spiegel (Codeberg Pages, eigene Domain) ist derselbe Baum; Vertrau
 
 ## Signier-Umgebung (Owner, einmalig; existiert noch nicht)
 
-1. Settings > Environments > neue Umgebung `apt-signing`: Deployment-Branch nur `main`, Freigabe durch den Owner.
+1. Settings > Environments > neue Umgebung `apt-signing`: Deployment-Branch nur `main`, kein required reviewer (niemand gibt einen Lauf frei; die Branch-Regel, die Form mit genau einem Key-Job und die Checks schützen den Signier-Job).
 2. Secrets **nur in dieser Umgebung** (nicht im Repo, nicht in der Organisation): `GPG_PRIVATE_KEY` = Export **nur des Signier-Unterschlüssels**
    (`gpg --armor --export-secret-subkeys <Unterschlüssel-Fpr>!`; der Hauptschlüssel bleibt offline), `GPG_PASSPHRASE`.
 3. Settings > Actions > General: „Require actions to be pinned to a full-length commit SHA“ einschalten.
@@ -56,7 +56,7 @@ Die Reihenfolge ist wichtig, weil das Signieren eines Pakets dessen Prüfsumme �
 `build-rpm.sh RPMDIR stable OUTDIR` (repodata mit `createrepo_c` aus dem Ubuntu-Archiv, im Schlüssel-Job) -> `sign-rpm.sh ... repo rpm/<kanal>` (`repomd.xml.asc`).
 `gate-createrepo.sh` (Job `rpm-index-gate`, OHNE Schlüssel): createrepo_rs 0.1.9 (GPL-2.0, nur CI, nie ausgeliefert) baut den Index aus den signierten Paketen neu und muss dem Index des Schlüssel-Jobs gleichen; ein Unterschied macht den Lauf rot, nichts wird veröffentlicht (kein Rückfall).
 
-Eine Freigabe je Lauf: publish.yml hat genau EINEN Job mit dem Schlüssel, `sign` (Environment `apt-signing`): rpm-Pakete, Index, repomd.xml und die apt-Suiten werden dort signiert. `scripts/check-key-jobs.sh` (check.yml, mit 5 Mutanten in `test_check_key_jobs.sh`) hält diese Form: genau ein Job mit `secrets.GPG_`, in `apt-signing`, kein `cargo install`, kein fremdes `uses:`, das Gate in `deploy.needs`. Bedrohungsmodell (ehrlich): schützt vor VERSEHEN, nicht vor jemandem, der Workflow/Toolchain/Skripte ändern kann. Noch nicht live gezeigt: der erste echte Lauf (eine Freigabe, Gate grün); `scripts/test_fetch.sh` (Rot-Test: getaggte Releases und Vorabversionen kommen hinein, das ungetaggte `snapshot` nie) nutzt ein vorgetäuschtes `gh`, kein Netz.
+Ein Key-Job, kein Freigabe-Klick: publish.yml hat genau EINEN Job mit dem Schlüssel, `sign` (Environment `apt-signing`: Deployment-Branch-Regel nur `main`, kein required reviewer): rpm-Pakete, Index, repomd.xml und die apt-Suiten werden dort signiert. `scripts/check-key-jobs.sh` (check.yml, mit 5 Mutanten in `test_check_key_jobs.sh`) hält diese Form: genau ein Job mit `secrets.GPG_`, in `apt-signing`, kein `cargo install`, kein fremdes `uses:`, das Gate in `deploy.needs`. Bedrohungsmodell (ehrlich): schützt vor VERSEHEN, nicht vor jemandem, der Workflow/Toolchain/Skripte ändern kann. Noch nicht live gezeigt: der erste echte Lauf (Gate grün; keine Freigabe konfiguriert); `scripts/test_fetch.sh` (Rot-Test: getaggte Releases und Vorabversionen kommen hinein, das ungetaggte `snapshot` nie) nutzt ein vorgetäuschtes `gh`, kein Netz.
 Lokales Gate (podman, Wegwerf-Fedora-Container, Wegwerf-Schlüssel nur darin): `scripts/test-rpm-container.sh RPMDIR`. Es prüft: Installation klappt; manipuliertes Paket, manipuliertes repomd.xml und unsigniertes Paket werden aus dem richtigen Grund abgelehnt;
 Verzeichniseigentum je Paket samt Requires-Kette (`unowned-dirs.sh`, Befund UNOWNED bleibt benannt sichtbar); rpmlint (jedes E = rot, W erlaubt).
 
