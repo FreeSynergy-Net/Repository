@@ -13,7 +13,7 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 wf=${1:-$here/../.github/workflows/crates.yml}; pub=${2:-$(dirname "$wf")/publish.yml}
 exec python3 -I - "$wf" "$pub" <<'PY'
-import glob, os, re, sys, yaml
+import glob, hashlib, os, re, sys, yaml
 wf, pub = sys.argv[1], sys.argv[2]
 text = open(wf).read()
 w, p = yaml.safe_load(text), yaml.safe_load(open(pub))
@@ -73,6 +73,10 @@ pa = p["jobs"]["assemble"]
 fc = jobs.get("fetch-crates") or {}
 if not any(st.get("run", "").strip() == "scripts/check-crates-run.sh" for st in fc.get("steps", [])): bad("fetch-crates must run the run check as scripts/check-crates-run.sh (one implementation, no inline copy)")
 if any("<<'PY'" in st.get("run", "") for st in fc.get("steps", [])): bad("fetch-crates carries an inline copy of the run check")
+# publish.yml job assemble has no checkout by design, so it keeps an inline copy of the run check until the crates part of publish.yml is removed (R4/R5 card). The copy is pinned: any edit is red.
+PINNED_ASSEMBLY_COPY = "8bac5d07dec7261d5dad92f689538266059d5b69571bfa869355e358ec849ff3"
+copies = [m.group(1) for st in pa.get("steps", []) for m in [re.search(r"<<'PY'\n(.*?)\nPY\n", st.get("run", ""), re.S)] if m and "check-run.py" in st.get("run", "")]
+if len(copies) != 1 or hashlib.sha256(copies[0].encode()).hexdigest() != PINNED_ASSEMBLY_COPY: bad("the inline run check of publish.yml (job assemble) changed: change scripts/check-crates-run.sh and remove this copy instead")
 if (jobs.get("fetch-crates") or {}).get("env") != pa.get("env"): bad("the data block of fetch-crates differs from the one of publish.yml (job assemble)")
 for k in ("KEY_FPR", "BASE_URL", "PAGES_URL"):
     if (w.get("env") or {}).get(k) != p["env"].get(k): bad("env %s differs from publish.yml" % k)
