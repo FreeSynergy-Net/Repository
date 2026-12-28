@@ -84,12 +84,12 @@ addcrate() { # TREE NAME VERS CLASS [PROVENANCE]: a new crate (file, index row, 
 }
 : > "$C/crates-class.tsv"; clsline "$C" fs-lib 1.0.0 attested; clsline "$C" fs-lib 1.1.0 attested; clsline "$C" abc 0.1.0 attested
 mkmanifest "$C"
-# fixture allow-lists (the real files ship empty): fs-lib, abc, dualx may be attested; old-kernel 0.5.0 is a listed import, dualx 0.1.0 and 0.2.0 are listed imports of a name that is ALSO on the
-# source list (the two deliberate inconsistencies behind the "one version, one class" and "shadow" rows), old-bad 0.1.0 is listed with another hash
+# fixture allow-lists (the real files ship empty): fs-lib, abc, dualx may be attested; old-kernel 0.5.0 is a listed import, dualx 0.1.0, 0.2.0 and 0.9.0-rc.1 are listed imports of a name that is ALSO on the
+# source list (the deliberate overlap behind the "one version, one class" row, the row that a listed name may be imported at old versions and the semver order rows), old-bad 0.1.0 is listed with another hash
 shaof() { echo "crate $1 $2" | sha256sum | cut -d' ' -f1; }
 mkdir -p "$T/fx/data"
 { for n in fs-lib abc dualx; do printf '[[crate]]\nname = "%s"\nrepository = "https://github.com/FreeSynergy-Net/%s"\n\n' "$n" "$n"; done; } > "$T/fx/data/crate-sources.toml"
-{ for x in "old-kernel 0.5.0 $(shaof old-kernel 0.5.0)" "dualx 0.1.0 $(shaof dualx 0.1.0)" "dualx 0.2.0 $(shaof dualx 0.2.0)" "old-bad 0.1.0 $(shaof old-bad 9.9.9)"; do
+{ for x in "old-kernel 0.5.0 $(shaof old-kernel 0.5.0)" "dualx 0.1.0 $(shaof dualx 0.1.0)" "dualx 0.2.0 $(shaof dualx 0.2.0)" "dualx 0.9.0-rc.1 $(shaof dualx 0.9.0-rc.1)" "old-bad 0.1.0 $(shaof old-bad 9.9.9)"; do
     set -- $x; printf '[[crate]]\nname = "%s"\nversion = "%s"\nsha256 = "%s"\n\n' "$1" "$2" "$3"; done; } > "$T/fx/data/crate-import.toml"
 cp -a "$here" "$T/fx/scripts"; FXS=$T/fx/scripts
 # the live site = the signed site + crates/
@@ -267,11 +267,31 @@ refuse "(f9) imported crate whose triple is not listed" 'old-other-1.0.0.crate: 
 rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" old-bad 0.1.0 imported
 refuse "(f10) imported crate listed with another sha256 (name and version alone are not enough)" 'old-bad-0.1.0.crate: class imported, but its triple' "$M" c_attest "$T/c"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 0.1.0 attested
-mutant skip-one-class verify-crate-attestations.sh '/one version, one class, one hash/d'
+mutant skip-one-class verify-crate-attestations.sh '/one version, one class, one hash/d' verify-crate-attestations.sh '/not higher than the imported/d'
 refuse "(f11) an attested crate carries a (name, version) that class imported holds" 'class attested, but the import list holds dualx 0.1.0' "$M" c_attest "$T/c"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 0.2.0 imported
-mutant skip-shadow verify-crate-attestations.sh '/shadows a name of the crate source allow-list/d'
-refuse "(f12) an imported name that shadows a name of the allow-list" 'imported name dualx shadows a name of the crate source allow-list' "$M" c_attest "$T/c"
+c_attest "$T/c" > "$T/out" 2>&1 && grep -q '1 imported, not attested' "$T/out" \
+  && pass "(f12) a name imported at its old versions may stand on the allow-list: the imported dualx 0.2.0 with its exact triple passes ($(tail -1 "$T/out" | cut -c1-110))" || fail "(f12) imported crate of a listed name refused: $(tail -2 "$T/out")"
+# the order rule: an attested version of a name with imported versions must be strictly HIGHER (semver) than every imported version of it. The fixture imports dualx 0.1.0, 0.2.0 and 0.9.0-rc.1.
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 0.10.0 attested
+c_attest "$T/c" > "$T/out" 2>&1 && grep -q 'verified: 4 .crate file' "$T/out" && pass "(f12a) attested dualx 0.10.0 is higher than every imported dualx (0.10.0 > 0.9.0-rc.1 by number, not by text)" || fail "(f12a) 0.10.0 refused: $(tail -2 "$T/out")"
+mutant txt-order verify-crate-attestations.sh 's/^    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), tail)$/    return (v,)/'
+S=$M c_attest "$T/c" > "$T/mout" 2>&1 && fail "(f12a) mutant comparing by text still green" || pass "(f12a) MUTANT comparing versions as text refuses 0.10.0 (the number order is needed): $(tail -1 "$T/mout" | cut -c1-110)"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 0.9.0 attested
+c_attest "$T/c" > "$T/out" 2>&1 && grep -q 'verified: 4 .crate file' "$T/out" && pass "(f12b) attested dualx 0.9.0 is higher than the imported 0.9.0-rc.1 (pre-release aware)" || fail "(f12b) 0.9.0 refused: $(tail -2 "$T/out")"
+mutant no-pre verify-crate-attestations.sh 's/^    pre = m.group(4)$/    pre = None/'
+S=$M c_attest "$T/c" > "$T/mout" 2>&1 && fail "(f12b) mutant ignoring pre-release still green" || pass "(f12b) MUTANT ignoring the pre-release part sees 0.9.0 equal to 0.9.0-rc.1 and refuses: $(tail -1 "$T/mout" | cut -c1-110)"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 0.1.5 attested
+mutant no-order verify-crate-attestations.sh '/not higher than the imported/d'
+refuse "(f12c) an attested version BELOW an imported one (0.1.5 beside the imported 0.2.0)" 'attested dualx 0.1.5 is not higher than the imported dualx 0.2.0' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 0.9.0-alpha attested
+echo "dualx-0.9.0-alpha.crate repo=https://github.com/FreeSynergy-Net/dualx ref=refs/tags/v0.9.0-alpha" >> "$T/gh-over"
+refuse "(f12d) an attested pre-release below the imported pre-release (0.9.0-alpha < 0.9.0-rc.1)" 'attested dualx 0.9.0-alpha is not higher than the imported dualx 0.9.0-rc.1' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx '0.2.0+b1' attested
+refuse "(f12e) an attested version of equal precedence (0.2.0+b1 against the imported 0.2.0: build metadata is ignored)" 'attested dualx 0.2.0\+b1 is not higher than the imported dualx 0.2.0' "$M" c_attest "$T/c"
+rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 99.0 attested
+mutant no-semver verify-crate-attestations.sh 's/^            if mine is None or other is None: die(.*$/            if mine is None or other is None: break/'
+refuse "(f12f) an attested version that is not a semantic version, of a name with imports, is refused" 'both versions must be semantic versions' "$M" c_attest "$T/c"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; rm "$T/c/crates-class.tsv"; mkmanifest "$T/c"
 refuse "(f13) crates tree without crates-class.tsv (the class is never inferred from a missing attestation)" 'crates-class.tsv is missing' "" c_attest "$T/c"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; sed -i 's/^abc\t0.1.0\tattested\t[0-9a-f]*/abc\t0.1.0\tattested\t0000000000000000000000000000000000000000000000000000000000000000/' "$T/c/crates-class.tsv"; mkmanifest "$T/c"

@@ -6,6 +6,10 @@
 #             sha256 is the sha256 of the file, the OIDC issuer, a signer workflow at a tag of the release workflow below, a GitHub-hosted runner, the source
 #             repository EXACTLY the one data/crate-sources.toml allows for that crate name, the source ref EXACTLY refs/tags/v<version>, and the signer commit
 #             the one named in crates-class.tsv. A crate name that is not on the list is refused; so is an attested (name, version) that class imported holds.
+#             A name may be imported at OLD versions and attested from a later version on: every attested version of such a name must be strictly HIGHER by semantic
+#             versioning (2.0.0, pre-release aware: 0.9.0-rc.1 < 0.9.0; 0.10.0 > 0.9.0; build metadata is ignored, so 0.2.0+b1 is not higher than 0.2.0) than every imported
+#             version of that name on data/crate-import.toml, so a listed import can never win a version requirement against an attested release; a version of such a
+#             name that is not semver is refused. The rule is one pair rule over the import list and the crates of the tree, so it holds from both sides.
 #   imported  an old-index crate, served unchanged, NOT attested: it passes only when its exact triple (name, version, sha256) is listed in data/crate-import.toml
 #             (and its name is not on data/crate-sources.toml). Nothing is claimed for it beyond "imported, integrity by the listed hash".
 # Both data files are read at the reviewed revision of this repository (next to the scripts), never from the downloaded tree. Any failure = exit 1, the file is named.
@@ -33,6 +37,15 @@ import os, re, sys, tomllib
 root, listfile, sources_f, imports_f, owner_prefix = sys.argv[1:]
 NAME_RE = re.compile(r"[a-z0-9_-]+"); VERS_RE = re.compile(r"[0-9A-Za-z.+-]+"); SHA_RE = re.compile(r"[0-9a-f]{64}"); COMMIT_RE = re.compile(r"[0-9a-f]{40}")
 def die(m): print("error: " + m, file=sys.stderr); sys.exit(1)
+SEMVER_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
+def semver_key(v):
+    """Semantic Versioning 2.0.0 precedence as a comparable key; None when v is not a semantic version. Build metadata is dropped."""
+    m = SEMVER_RE.fullmatch(v)
+    if not m: return None
+    pre = m.group(4)
+    if pre is None: tail = (1, ())
+    else: tail = (0, tuple((0, int(i), "") if i.isdigit() else (1, 0, i) for i in pre.split(".")))
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), tail)
 def load(path, what, keys):
     try: data = tomllib.load(open(path, "rb"))
     except (OSError, ValueError) as e: die("%s (%s) cannot be read: %s" % (what, os.path.basename(path), e))
@@ -78,12 +91,19 @@ for ck, rel, name, vers in crates:
     if sha != ck: die("crates-class.tsv: sha256 of %s differs from its index row" % rel)
     if klass == "imported":
         if not re.fullmatch(r"import:[0-9a-f]{40}", prov): die("%s: provenance of an imported crate must be import:<40-hex commit>, got %r" % (rel, prov))
-        if name in sources: die("%s: imported name %s shadows a name of the crate source allow-list" % (rel, name))
+        # A name may be imported at its OLD versions and attested from a later version on (fs-object 0.9.0 after the imported 0.8.x): the import list pins each old
+        # version by its exact triple (next line); the order against every attested version is checked in the attested branch below.
         if (name, vers, ck) not in imports: die("%s: class imported, but its triple (name, version, sha256) is not on the import list" % rel)
         print("I\t" + rel); imported += 1
     elif klass == "attested":
         if (name, vers) in import_versions: die("%s: class attested, but the import list holds %s %s (one version, one class, one hash)" % (rel, name, vers))
         if name not in sources: die("%s: crate name %s is not on the crate source allow-list" % (rel, name))
+        mine = semver_key(vers)
+        for n2, v2 in sorted(import_versions):
+            if n2 != name: continue
+            other = semver_key(v2)
+            if mine is None or other is None: die("%s: %s is attested and also imported (%s): both versions must be semantic versions to be ordered" % (rel, name, v2))
+            if not mine > other: die("%s: attested %s %s is not higher than the imported %s %s (an attested version must be strictly higher than every imported version of its name)" % (rel, name, vers, name, v2))
         p = prov.split("#")
         if len(p) != 3 or not COMMIT_RE.fullmatch(p[2]): die("%s: provenance of an attested crate must be <repository>#<tag>#<40-hex signer commit>, got %r" % (rel, prov))
         if p[0] != sources[name]: die("%s: provenance names repository %r, the allow-list says %r" % (rel, p[0], sources[name]))
