@@ -67,14 +67,12 @@ dry = [s for s in asm.get("steps", []) if "upload-artifact@" in s.get("uses", ""
 if len(dry) != 1 or dry[0].get("if") != "${{ inputs.dry_run }}": bad("assemble must have exactly one ordinary upload with `if: ${{ inputs.dry_run }}`")
 if not any("--check-unchanged" in s.get("run", "") for s in asm.get("steps", [])): bad("assemble must run the unchanged check of the live signed roots")
 runs = "\n".join(s.get("run", "") for d in jobs.values() for s in d.get("steps", []))
-if "[[ $CRATES_RUN_ID =~ ^[0-9]+$ ]]" not in runs: bad("crates_run_id is not validated as digits only")
+if "[[ ${CRATES_RUN_ID:-} =~ ^[0-9]+$ ]]" not in open(os.path.join(os.path.dirname(wf), "..", "..", "scripts", "check-crates-run.sh")).read(): bad("crates_run_id is not validated as digits only in scripts/check-crates-run.sh")
 if "[[ $KEY_REF =~ ^[0-9a-f]{40}$ ]]" not in runs: bad("key_ref is not validated as a full sha")
-def heredoc(job):
-    for s in job.get("steps", []):
-        m = re.search(r"<<'PY'\n(.*?)\nPY\n", s.get("run", ""), re.S)
-        if m: return m.group(1)
 pa = p["jobs"]["assemble"]
-if heredoc(jobs.get("fetch-crates") or {}) is None or heredoc(jobs.get("fetch-crates") or {}) != heredoc(pa): bad("the run check of fetch-crates differs from the one of publish.yml (job assemble)")
+fc = jobs.get("fetch-crates") or {}
+if not any(st.get("run", "").strip() == "scripts/check-crates-run.sh" for st in fc.get("steps", [])): bad("fetch-crates must run the run check as scripts/check-crates-run.sh (one implementation, no inline copy)")
+if any("<<'PY'" in st.get("run", "") for st in fc.get("steps", [])): bad("fetch-crates carries an inline copy of the run check")
 if (jobs.get("fetch-crates") or {}).get("env") != pa.get("env"): bad("the data block of fetch-crates differs from the one of publish.yml (job assemble)")
 for k in ("KEY_FPR", "BASE_URL", "PAGES_URL"):
     if (w.get("env") or {}).get(k) != p["env"].get(k): bad("env %s differs from publish.yml" % k)
