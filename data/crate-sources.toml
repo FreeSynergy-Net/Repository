@@ -8,3 +8,23 @@
 # [[crate]]
 # name = "fs-example"
 # repository = "https://github.com/FreeSynergy-Net/fs-example"
+
+[[crate]]
+name = "fs-core-code"
+repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
+
+[[crate]]
+name = "fs-core-command"
+repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
+
+[[crate]]
+name = "fs-core-registry"
+repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
+
+[[crate]]
+name = "fs-core-time"
+repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
+
+[[crate]]
+name = "fs-core-value"
+repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
