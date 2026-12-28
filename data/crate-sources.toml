@@ -28,3 +28,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
 [[crate]]
 name = "fs-core-value"
 repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
+
+[[crate]]
+name = "fs-core-object-text"
+repository = "https://github.com/FreeSynergy-Net/fs-core-object"
+
+[[crate]]
+name = "fs-core-object-text-icu"
+repository = "https://github.com/FreeSynergy-Net/fs-core-object"
