@@ -12,9 +12,9 @@
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 wf=${1:-$here/../.github/workflows/crates.yml}; pub=${2:-$(dirname "$wf")/publish.yml}
-exec python3 -I - "$wf" "$pub" <<'PY'
+exec python3 -I - "$wf" "$pub" "$here" <<'PY'
 import glob, hashlib, os, re, sys, yaml
-wf, pub = sys.argv[1], sys.argv[2]
+wf, pub, here = sys.argv[1], sys.argv[2], sys.argv[3]
 text = open(wf).read()
 w, p = yaml.safe_load(text), yaml.safe_load(open(pub))
 errs = []
@@ -67,7 +67,7 @@ dry = [s for s in asm.get("steps", []) if "upload-artifact@" in s.get("uses", ""
 if len(dry) != 1 or dry[0].get("if") != "${{ inputs.dry_run }}": bad("assemble must have exactly one ordinary upload with `if: ${{ inputs.dry_run }}`")
 if not any("--check-unchanged" in s.get("run", "") for s in asm.get("steps", [])): bad("assemble must run the unchanged check of the live signed roots")
 runs = "\n".join(s.get("run", "") for d in jobs.values() for s in d.get("steps", []))
-if "[[ ${CRATES_RUN_ID:-} =~ ^[0-9]+$ ]]" not in open(os.path.join(os.path.dirname(wf), "..", "..", "scripts", "check-crates-run.sh")).read(): bad("crates_run_id is not validated as digits only in scripts/check-crates-run.sh")
+if "[[ ${CRATES_RUN_ID:-} =~ ^[0-9]+$ ]]" not in open(os.path.join(here, "check-crates-run.sh")).read(): bad("crates_run_id is not validated as digits only in scripts/check-crates-run.sh")
 if "[[ $KEY_REF =~ ^[0-9a-f]{40}$ ]]" not in runs: bad("key_ref is not validated as a full sha")
 pa = p["jobs"]["assemble"]
 fc = jobs.get("fetch-crates") or {}
