@@ -36,3 +36,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-object"
 [[crate]]
 name = "fs-core-object-text-icu"
 repository = "https://github.com/FreeSynergy-Net/fs-core-object"
+
+[[crate]]
+name = "fs-object"
+repository = "https://github.com/FreeSynergy-Net/fs-core-object"
+
+[[crate]]
+name = "fs-objects"
+repository = "https://github.com/FreeSynergy-Net/fs-core-object"
