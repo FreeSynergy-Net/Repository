@@ -3,7 +3,7 @@
 # attestation names exactly this repository (sourceRepositoryURI) and the tag v<version> of the crate (sourceRepositoryRef refs/tags/v<version>); a crate name
 # that is not listed here is refused. The names of imported old-index crates (data/crate-import.toml) must NOT be listed here.
 # The real content comes from fs-tool-release (a signed list: crate name, repository, tag, signer commit); until that producer exists this file is edited by a
-# reviewed commit of this repository. It ships EMPTY on purpose: with no entry, no attested crate passes.
+# reviewed commit of this repository. It lists only crates whose repository a reviewed head named: with no entry for a crate, no attested crate of that name passes.
 #
 # [[crate]]
 # name = "fs-example"

@@ -294,9 +294,12 @@ refuse "(f18) the producer's provenance names another tag than v<version>" 'prov
 : > "$T/gh-over"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; sed -i 's|^abc\t0.1.0\tattested|abc\t0.1.0\tmaybe|' "$T/c/crates-class.tsv"; mkmanifest "$T/c"
 refuse "(f19) an unknown class" 'unknown class .maybe.' "" c_attest "$T/c"
-# the shipped lists are EMPTY: no attested crate and no imported crate passes with them
-S=$here c_attest "$C" > "$T/out" 2>&1 && fail "(f20) shipped (empty) allow-list accepted a crate" || { grep -q 'is not on the crate source allow-list' "$T/out" && pass "(f20) the shipped allow-list is empty: an attested crate is refused ($(tail -1 "$T/out" | cut -c1-110))" || fail "(f20) other reason: $(tail -1 "$T/out")"; }
-grep -c '^\[\[crate\]\]' "$here/../data/crate-sources.toml" "$here/../data/crate-import.toml" | grep -qv ':0$' && fail "(f21) a shipped data list is not empty" || pass "(f21) data/crate-sources.toml and data/crate-import.toml ship with no entry"
+# the shipped source list names only the crates a reviewed head listed (a fixture crate is not among them); the import list is empty
+S=$here c_attest "$C" > "$T/out" 2>&1 && fail "(f20) shipped (empty) allow-list accepted a crate" || { grep -q 'is not on the crate source allow-list' "$T/out" && pass "(f20) the shipped allow-list does not name the fixture crate: an attested crate is refused ($(tail -1 "$T/out" | cut -c1-110))" || fail "(f20) other reason: $(tail -1 "$T/out")"; }
+names=$(grep '^name = ' "$here/../data/crate-sources.toml" | sort | tr '\n' ',')
+want='name = "fs-core-code",name = "fs-core-command",name = "fs-core-registry",name = "fs-core-time",name = "fs-core-value",'
+imports=$(grep -c '^\[\[crate\]\]' "$here/../data/crate-import.toml" || true)
+if [ "$names" = "$want" ] && [ "$imports" = 0 ]; then pass "(f21) data/crate-sources.toml lists exactly the five registry crates and data/crate-import.toml ships with no entry"; else fail "(f21) a shipped data list is not as rowed: sources=[$names] imports=$imports"; fi
 
 # --- (h) a path with .. in a listing --------------------------------------------------------------------------------
 # h1: unsigned listing (crates MANIFEST.sha256); the server has the file at the top, curl would squash the .. and the file would land outside crates/
