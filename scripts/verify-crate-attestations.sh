@@ -11,7 +11,7 @@
 #             version of that name on data/crate-import.toml, so a listed import can never win a version requirement against an attested release; a version of such a
 #             name that is not semver is refused. The rule is one pair rule over the import list and the crates of the tree, so it holds from both sides.
 #   imported  an old-index crate, served unchanged, NOT attested: it passes only when its exact triple (name, version, sha256) is listed in data/crate-import.toml
-#             (and its name is not on data/crate-sources.toml). Nothing is claimed for it beyond "imported, integrity by the listed hash".
+#             (its name may also be on data/crate-sources.toml: then every attested version of it must be higher, see above). Nothing is claimed for it beyond "imported, integrity by the listed hash".
 # Both data files are read at the reviewed revision of this repository (next to the scripts), never from the downloaded tree. Any failure = exit 1, the file is named.
 # crates-class.tsv (one line per .crate, TAB separated, no other line): name, version, class, sha256 (equal to the index row cksum), provenance.
 #   provenance of attested: <repository URL>#<tag>#<40-hex signer commit>      provenance of imported: import:<40-hex commit of the frozen reference>
