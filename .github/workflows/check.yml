@@ -32,7 +32,7 @@ jobs:
       - name: Self-test of the crates-only deploy path (local fixture site, throwaway keys, refusal rows each with a mutant; no skip in CI)
         run: |
           set -euo pipefail
-          out=$(scripts/test_crates_only.sh)
+          out=$(scripts/test_crates_only.sh) || { echo "$out"; echo "::error::the crates-only self-test failed (its output is above)"; exit 1; }
           echo "$out"
           if grep -q '^SKIPPED' <<< "$out"; then echo "::error::the crates-only test was skipped in CI"; exit 1; fi
       - name: Crates commit shape (workflow_dispatch only, no secrets, no environment, contents write only in the job commit, push to main only without dry_run, every uses pinned by a full sha; protects against MISTAKES)
