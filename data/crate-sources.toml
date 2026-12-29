@@ -152,3 +152,55 @@ repository = "https://github.com/FreeSynergy-Net/fs-connection-local"
 [[crate]]
 name = "fs-object-shortcut"
 repository = "https://github.com/FreeSynergy-Net/fs-object-shortcut"
+
+[[crate]]
+name = "fs-workflow-act"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-act-client"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-act-handler"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-door-bridge"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-maker"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-mcp"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-notation"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-plan"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-programs"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-programs-handler"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-runlog-host"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-runner"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-workflow-starter"
+repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
