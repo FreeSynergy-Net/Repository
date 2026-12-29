@@ -236,3 +236,15 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-door"
 [[crate]]
 name = "fs-door-wiring"
 repository = "https://github.com/FreeSynergy-Net/fs-module-door"
+
+[[crate]]
+name = "fs-packages-install-plan"
+repository = "https://github.com/FreeSynergy-Net/fs-module-packages"
+
+[[crate]]
+name = "fs-operator-signature-tuf"
+repository = "https://github.com/FreeSynergy-Net/fs-operator-signature"
+
+[[crate]]
+name = "fs-format-package-catalog"
+repository = "https://github.com/FreeSynergy-Net/fs-format-package-catalog"
