@@ -88,3 +88,55 @@ repository = "https://github.com/FreeSynergy-Net/fs-format-tuf"
 [[crate]]
 name = "fs-format-appstream"
 repository = "https://github.com/FreeSynergy-Net/fs-format-appstream"
+
+[[crate]]
+name = "fs-core-format"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-command-line"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-finding"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-html"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-markdown"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-mcp"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-path"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-reader"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-synonyms"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-target"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-toml"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-core-format-workflow"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-format-fsp"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
