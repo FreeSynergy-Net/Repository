@@ -44,3 +44,31 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-object"
 [[crate]]
 name = "fs-objects"
 repository = "https://github.com/FreeSynergy-Net/fs-core-object"
+
+[[crate]]
+name = "fs-format-targz"
+repository = "https://github.com/FreeSynergy-Net/fs-format-targz"
+
+[[crate]]
+name = "fs-os-linux"
+repository = "https://github.com/FreeSynergy-Net/fs-os-linux"
+
+[[crate]]
+name = "fs-os-rpm"
+repository = "https://github.com/FreeSynergy-Net/fs-os-rpm"
+
+[[crate]]
+name = "fs-os-unix-way"
+repository = "https://github.com/FreeSynergy-Net/fs-os-unix"
+
+[[crate]]
+name = "fs-connection-contract"
+repository = "https://github.com/FreeSynergy-Net/fs-connection-root"
+
+[[crate]]
+name = "fs-object-stylesheet"
+repository = "https://github.com/FreeSynergy-Net/fs-object-stylesheet"
+
+[[crate]]
+name = "fs-object-raster"
+repository = "https://github.com/FreeSynergy-Net/fs-object-raster"
