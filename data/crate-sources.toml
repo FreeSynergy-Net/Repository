@@ -54,10 +54,6 @@ name = "fs-os-linux"
 repository = "https://github.com/FreeSynergy-Net/fs-os-linux"
 
 [[crate]]
-name = "fs-os-rpm"
-repository = "https://github.com/FreeSynergy-Net/fs-os-rpm"
-
-[[crate]]
 name = "fs-os-unix-way"
 repository = "https://github.com/FreeSynergy-Net/fs-os-unix"
 
@@ -143,4 +139,8 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-format"
 
 [[crate]]
 name = "fs-module-git"
+repository = "https://github.com/FreeSynergy-Net/fs-module-git"
+
+[[crate]]
+name = "fs-git-service"
 repository = "https://github.com/FreeSynergy-Net/fs-module-git"
