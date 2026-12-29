@@ -140,3 +140,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-format"
 [[crate]]
 name = "fs-format-fsp"
 repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+
+[[crate]]
+name = "fs-module-git"
+repository = "https://github.com/FreeSynergy-Net/fs-module-git"
