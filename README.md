@@ -6,6 +6,7 @@ truth (`.deb` + detached `.asc`); this repository only builds a derived, signed 
 - Docs: [English](docs/en/README.md) | [Deutsch](docs/de/README.md)
 - Try it on Fedora (working versions): [docs/en/try-it.md](docs/en/try-it.md) | [docs/de/ausprobieren.md](docs/de/ausprobieren.md)
 - Set up the source on Debian/Ubuntu: [docs/en/setup-apt.md](docs/en/setup-apt.md) | [docs/de/einrichtung-apt.md](docs/de/einrichtung-apt.md)
+- Use the crate registry from a Rust project: [docs/en/crates-registry.md](docs/en/crates-registry.md)
 - Licence: MIT or Apache-2.0 ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE))
 
 | Script | Job |

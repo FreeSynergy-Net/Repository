@@ -2,6 +2,7 @@
 
 These are the open items for this repo. A publish run that needs the repos of `data/rpm-repos.txt` is described in `scripts/check-repos.sh`.
 
+- [ ] 29.12.2026 The German page of docs/en/crates-registry.md (docs/de) is still to be translated.
 - [ ] 29.12.2026 `data/accepted-signers.toml` must stay equal to the tool's `data/accepted-release-workflows.toml` (a row or a pin round): a newly accepted release workflow commit moves both in the same wave.
 - [ ] 29.12.2026 For release owners: a release that bundles a crate with NO line in `data/crate-sources.toml` is refused whole (every subject of a statement must be bound to the statement's repository): give each crate of a multi-crate release its line before the tag.
 - [ ] 29.12.2026 Two crates of one repository work with the tag rule `refs/tags/v<version>` only while they release in lockstep; a separate release of one crate needs the `<package>-vX.Y.Z` tag form in the verifier first.
@@ -57,5 +58,5 @@ Prepared with the help of an AI assistant (Claude).
 12. [ ] 26.12. About 900 new lines of Bash verifiers (`fetch-site.sh`, `verify-site.sh`, `verify-crates.sh`, `verify-crate-attestations.sh`, `assemble-site.sh`, `recheck-live-crates.sh`, `site-index-lib.sh`) · the rule is Rust, TOML and CSS only: once the first runs on GitHub are green, move them into the Rust tool repository as one verifier with the same rows (the mutant tests become test rows there); the Bash stays only until then.
 
 ## Crates commit to raw GitHub (crates-commit.yml, Q66)
-1. [ ] 28.12. First real run of `crates-commit.yml` with `dry_run` on against an accepted `index-nightly` run (equal runs 52334477643 and 52336067185 of `fs-tool-release` on 505c9a46): read the printed change; then one run without `dry_run`: the folder `crates/` of main holds the tree; then the cargo probe against `sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/` with an own `CARGO_HOME` (resolve and download one crate).
+1. [x] (done 29.12.: the registry is live on main; a probe with an own Cargo home resolved and built fs-core-value 0.4.0) 28.12. First real run of `crates-commit.yml` with `dry_run` on against an accepted `index-nightly` run (equal runs 52334477643 and 52336067185 of `fs-tool-release` on 505c9a46): read the printed change; then one run without `dry_run`: the folder `crates/` of main holds the tree; then the cargo probe against `sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/` with an own `CARGO_HOME` (resolve and download one crate).
 2. [ ] 28.12. `crates.yml` (Pages deploy of the crates) and the `carry-crates` job of `publish.yml` are obsolete for the crates once the commit path is live: remove them in one head after the parallel week (R4) and the switch (R5); the Pages site keeps `apt/` and `rpm/`.
