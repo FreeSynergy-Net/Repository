@@ -80,3 +80,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-repositories"
 [[crate]]
 name = "fs-module-repository-signed"
 repository = "https://github.com/FreeSynergy-Net/fs-module-repositories"
+
+[[crate]]
+name = "fs-format-tuf"
+repository = "https://github.com/FreeSynergy-Net/fs-format-tuf"
+
+[[crate]]
+name = "fs-format-appstream"
+repository = "https://github.com/FreeSynergy-Net/fs-format-appstream"
