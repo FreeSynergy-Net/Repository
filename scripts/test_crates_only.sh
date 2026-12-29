@@ -319,7 +319,7 @@ refuse "(g7) a statement with more than 512 subjects" 'names more than 512 subje
 # the class and the allow-lists (class 1 attested, class 2 imported)
 echo "== (f7)-(f20) classes, allow-list and import list"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" zed 1.0.0 attested
-mutant skip-allowlist verify-crate-attestations.sh 's/^        if name not in sources: die(.*/        sources.setdefault(name, "https:\/\/github.com\/FreeSynergy-Net\/" + name)/'
+mutant skip-allowlist verify-crate-attestations.sh 's/^        if name not in sources: die(.*/        sources.setdefault(name, "https:\/\/github.com\/FreeSynergy-Net\/" + name)/' verify-crate-attestations.sh '/is not bound to the repository %s of this statement/d'
 refuse "(f7) a crate name that is not on the allow-list (attested)" 'crate name zed is not on the crate source allow-list' "$M" c_attest "$T/c"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" old-kernel 0.5.0 imported; : > "$T/gh.log"
 c_attest "$T/c" > "$T/out" 2>&1 && grep -q '1 imported, not attested' "$T/out" && [[ $(wc -l < "$T/gh.log") == 3 ]] \
@@ -353,7 +353,7 @@ refuse "(f12d) an attested pre-release below the imported pre-release (0.9.0-alp
 rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx '0.2.0+b1' attested
 refuse "(f12e) an attested version of equal precedence (0.2.0+b1 against the imported 0.2.0: build metadata is ignored)" 'attested dualx 0.2.0\+b1 is not higher than the imported dualx 0.2.0' "$M" c_attest "$T/c"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; addcrate "$T/c" dualx 99.0 attested
-mutant no-semver verify-crate-attestations.sh 's/^            if mine is None or other is None: die(.*$/            if mine is None or other is None: break/'
+mutant no-semver verify-crate-attestations.sh 's/^            if mine is None or other is None: die(.*$/            if mine is None or other is None: break/' verify-crate-attestations.sh 's/if m is None: die(.*$/if m is None: continue/' verify-crate-attestations.sh '/is not bound to the repository %s of this statement/d'
 refuse "(f12f) an attested version that is not a semantic version, of a name with imports, is refused" 'both versions must be semantic versions' "$M" c_attest "$T/c"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; rm "$T/c/crates-class.tsv"; mkmanifest "$T/c"
 refuse "(f13) crates tree without crates-class.tsv (the class is never inferred from a missing attestation)" 'crates-class.tsv is missing' "" c_attest "$T/c"
@@ -366,7 +366,7 @@ refuse "(f15) crates-class.tsv names a crate that is not in the index" 'crates-c
 rm -rf "$T/c"; cp -a "$C" "$T/c"; sed -i '/^abc\t/d' "$T/c/crates-class.tsv"; mkmanifest "$T/c"
 refuse "(f16) crates-class.tsv lacks a crate of the index" 'crates-class.tsv and the index rows differ: extra \[\], missing .*abc' "" c_attest "$T/c"
 rm -rf "$T/c"; cp -a "$C" "$T/c"; sed -i 's|^abc\t0.1.0\tattested\t\([0-9a-f]*\)\t.*|abc\t0.1.0\tattested\t\1\thttps://github.com/FreeSynergy-Net/fs-lib#v0.1.0#'$SIGNER'|' "$T/c/crates-class.tsv"; mkmanifest "$T/c"
-mutant skip-prov-repo verify-crate-attestations.sh '/if p\[0\] != sources\[name\]: die/d'
+mutant skip-prov-repo verify-crate-attestations.sh '/if p\[0\] != sources\[name\]: die/d' verify-crate-attestations.sh '/is not bound to the repository %s of this statement/d'
 echo "abc-0.1.0.crate repo=https://github.com/FreeSynergy-Net/fs-lib" > "$T/gh-over" # the attestation agrees with the producer's wrong claim: only the allow-list can refuse it
 refuse "(f17) the producer's provenance names another repository than the allow-list" 'provenance names repository .*fs-lib.*, the allow-list says .*abc' "$M" c_attest "$T/c"
 : > "$T/gh-over"
