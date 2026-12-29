@@ -53,6 +53,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-format-targz"
 name = "fs-os-linux"
 repository = "https://github.com/FreeSynergy-Net/fs-os-linux"
 
+# The released 0.1.0 of fs-connection-contract is an attested release in the index: its line stays, with the repository as it was at the tag, so that the publish check of every crate of the tree keeps passing.
+[[crate]]
+name = "fs-connection-contract"
+repository = "https://github.com/FreeSynergy-Net/fs-connection-root"
+
 [[crate]]
 name = "fs-core-connections"
 repository = "https://github.com/FreeSynergy-Net/fs-core-connections"
