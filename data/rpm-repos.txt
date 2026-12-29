@@ -4,7 +4,7 @@
 # To drop a repo on purpose, remove its line in a reviewed pull request, with the reason in the commit message.
 fs-kernel-starter
 fs-settings
-fs-module-setting
+fs-module-settings
 fs-module-catalog
 fs-module-packages
 fs-module-person
