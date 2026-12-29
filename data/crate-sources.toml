@@ -72,3 +72,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-object-stylesheet"
 [[crate]]
 name = "fs-object-raster"
 repository = "https://github.com/FreeSynergy-Net/fs-object-raster"
+
+[[crate]]
+name = "fs-module-repository-kinds"
+repository = "https://github.com/FreeSynergy-Net/fs-module-repositories"
+
+[[crate]]
+name = "fs-module-repository-signed"
+repository = "https://github.com/FreeSynergy-Net/fs-module-repositories"
