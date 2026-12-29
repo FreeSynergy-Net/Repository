@@ -90,50 +90,6 @@ name = "fs-core-format"
 repository = "https://github.com/FreeSynergy-Net/fs-core-format"
 
 [[crate]]
-name = "fs-core-format-command-line"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-finding"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-html"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-markdown"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-mcp"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-path"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-reader"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-synonyms"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-target"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-toml"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
-name = "fs-core-format-workflow"
-repository = "https://github.com/FreeSynergy-Net/fs-core-format"
-
-[[crate]]
 name = "fs-format-fsp"
 repository = "https://github.com/FreeSynergy-Net/fs-format-fsp"
 
@@ -144,3 +100,35 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-git"
 [[crate]]
 name = "fs-git-service"
 repository = "https://github.com/FreeSynergy-Net/fs-module-git"
+
+[[crate]]
+name = "fs-format-toml"
+repository = "https://github.com/FreeSynergy-Net/fs-format-toml"
+
+[[crate]]
+name = "fs-format-synonyms"
+repository = "https://github.com/FreeSynergy-Net/fs-format-synonyms"
+
+[[crate]]
+name = "fs-format-target"
+repository = "https://github.com/FreeSynergy-Net/fs-format-target"
+
+[[crate]]
+name = "fs-format-command-line"
+repository = "https://github.com/FreeSynergy-Net/fs-format-command-line"
+
+[[crate]]
+name = "fs-format-mcp"
+repository = "https://github.com/FreeSynergy-Net/fs-format-mcp"
+
+[[crate]]
+name = "fs-format-commonmark-links"
+repository = "https://github.com/FreeSynergy-Net/fs-format-commonmark"
+
+[[crate]]
+name = "fs-format-html"
+repository = "https://github.com/FreeSynergy-Net/fs-format-html"
+
+[[crate]]
+name = "fs-object-path"
+repository = "https://github.com/FreeSynergy-Net/fs-object-path"
