@@ -54,10 +54,6 @@ name = "fs-os-linux"
 repository = "https://github.com/FreeSynergy-Net/fs-os-linux"
 
 [[crate]]
-name = "fs-os-unix-way"
-repository = "https://github.com/FreeSynergy-Net/fs-os-unix"
-
-[[crate]]
 name = "fs-connection-contract"
 repository = "https://github.com/FreeSynergy-Net/fs-connection-root"
 
@@ -136,3 +132,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-object-path"
 [[crate]]
 name = "fs-format-css"
 repository = "https://github.com/FreeSynergy-Net/fs-format-css"
+
+[[crate]]
+name = "fs-os-contract"
+repository = "https://github.com/FreeSynergy-Net/fs-os-root"
+
+[[crate]]
+name = "fs-os-unix-peer"
+repository = "https://github.com/FreeSynergy-Net/fs-os-unix"
