@@ -37,8 +37,6 @@ python3 -I - "$dir" "$tmp/list" "$SOURCES" "$IMPORTS" "https://$HOSTNAME_GH/$OWN
 import os, re, sys, tomllib
 root, listfile, sources_f, imports_f, owner_prefix = sys.argv[1:]
 NAME_RE = re.compile(r"[a-z0-9_-]+"); VERS_RE = re.compile(r"[0-9A-Za-z.+-]+"); SHA_RE = re.compile(r"[0-9a-f]{64}"); COMMIT_RE = re.compile(r"[0-9a-f]{40}")
-try: accepted = {e.get("sha") for e in tomllib.load(open(signers_file, "rb")).get("signer", [])}
-except (OSError, ValueError): print("error: the accepted signer list is unreadable", file=sys.stderr); sys.exit(1)
 def die(m): print("error: " + m, file=sys.stderr); sys.exit(1)
 SEMVER_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
 def semver_key(v):
@@ -126,6 +124,8 @@ while IFS=$'\t' read -r kind ck rel repo tag signer; do
   python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@" "$repo" "refs/tags/$tag" "$signer" "$SIGNERS" <<'PY' || exit 1
 import json, re, sys, tomllib
 path, name, digest, ptype, issuer, signer, repo, ref, signer_sha, signers_file = sys.argv[1:]
+try: accepted = {e.get("sha") for e in tomllib.load(open(signers_file, "rb")).get("signer", [])}
+except (OSError, ValueError): print("error: the accepted signer list is unreadable", file=sys.stderr); sys.exit(1)
 def die(m): print("error: attestation of %s: %s" % (name, m), file=sys.stderr); sys.exit(1)
 try: entries = json.load(open(path))
 except ValueError: die("the verify output is not JSON")
