@@ -248,3 +248,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-operator-signature"
 [[crate]]
 name = "fs-format-package-catalog"
 repository = "https://github.com/FreeSynergy-Net/fs-format-package-catalog"
+
+[[crate]]
+name = "fs-operator-guard"
+repository = "https://github.com/FreeSynergy-Net/fs-operator-guard"
