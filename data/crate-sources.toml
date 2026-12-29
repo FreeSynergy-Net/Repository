@@ -204,3 +204,35 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
 [[crate]]
 name = "fs-workflow-starter"
 repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-door-client"
+repository = "https://github.com/FreeSynergy-Net/fs-module-door"
+
+[[crate]]
+name = "fs-door-guard"
+repository = "https://github.com/FreeSynergy-Net/fs-module-door"
+
+[[crate]]
+name = "fs-door-keys"
+repository = "https://github.com/FreeSynergy-Net/fs-module-door"
+
+[[crate]]
+name = "fs-door-plan-key"
+repository = "https://github.com/FreeSynergy-Net/fs-module-door"
+
+[[crate]]
+name = "fs-door-service"
+repository = "https://github.com/FreeSynergy-Net/fs-module-door"
+
+[[crate]]
+name = "fs-door-session"
+repository = "https://github.com/FreeSynergy-Net/fs-module-door"
+
+[[crate]]
+name = "fs-door-signing"
+repository = "https://github.com/FreeSynergy-Net/fs-module-door"
+
+[[crate]]
+name = "fs-door-wiring"
+repository = "https://github.com/FreeSynergy-Net/fs-module-door"
