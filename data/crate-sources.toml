@@ -257,3 +257,37 @@ repository = "https://github.com/FreeSynergy-Net/fs-format-package-catalog"
 [[crate]]
 name = "fs-operator-guard"
 repository = "https://github.com/FreeSynergy-Net/fs-operator-guard"
+
+# The crates of the plural object wave (one repository, one tag). The old names fs-object, fs-objects, fs-core-object-text and fs-core-object-text-icu keep their lines above only for their attested 0.9.0 releases (repository as at the tag); no new version comes in through them.
+
+[[crate]]
+name = "fs-core-objects"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
+
+[[crate]]
+name = "fs-core-objects-store"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
+
+[[crate]]
+name = "fs-core-objects-kit"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
+
+[[crate]]
+name = "fs-core-objects-host"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
+
+[[crate]]
+name = "fs-core-objects-text"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
+
+[[crate]]
+name = "fs-core-objects-content-disk"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
+
+[[crate]]
+name = "fs-connection-local-serve"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
+
+[[crate]]
+name = "fs-format-mf2"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
