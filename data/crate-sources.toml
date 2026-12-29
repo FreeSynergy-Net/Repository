@@ -132,3 +132,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-format-html"
 [[crate]]
 name = "fs-object-path"
 repository = "https://github.com/FreeSynergy-Net/fs-object-path"
+
+[[crate]]
+name = "fs-format-css"
+repository = "https://github.com/FreeSynergy-Net/fs-format-css"
