@@ -295,3 +295,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
 [[crate]]
 name = "fs-core-characters"
 repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
+
+[[crate]]
+name = "fs-core-operators"
+repository = "https://github.com/FreeSynergy-Net/fs-core-operators"
