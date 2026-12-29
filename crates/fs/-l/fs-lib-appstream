@@ -1,0 +1,1 @@
+{"cksum":"db6d500cfb6bcc6bee5b67d6e33da7e12d3337fda4464e5660d71e18211454ea","deps":[{"default_features":true,"features":[],"kind":"normal","name":"roxmltree","optional":false,"package":null,"registry":"https://github.com/rust-lang/crates.io-index","req":"^0.21","target":null}],"features":{},"links":null,"name":"fs-lib-appstream","vers":"0.1.1","yanked":false}

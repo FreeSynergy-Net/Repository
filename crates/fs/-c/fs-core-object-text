@@ -1,0 +1,1 @@
+{"cksum":"271227831b876ad3109d28e97309516bbee4f2ecb313363deecc09f321ac163a","deps":[{"default_features":true,"features":[],"kind":"normal","name":"fs-core-registry","optional":false,"package":null,"registry":null,"req":"^0.1.0","target":null}],"features":{},"links":null,"name":"fs-core-object-text","rust_version":"1.95","vers":"0.9.0","yanked":false}

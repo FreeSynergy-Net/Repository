@@ -1,0 +1,3 @@
+{"cksum":"953c8f70c92f0beb460ec8c030e9d9beeb283558e18cd5090404ac7659f3fac7","deps":[],"features":{},"links":null,"name":"fs-core-time","rust_version":"1.95","vers":"0.2.0","yanked":false}
+{"cksum":"f3ad2e09a677e2a7aa56c6b5308e409ebd3e13ef8366b2fd36e45fbdcb361b80","deps":[],"features":{},"links":null,"name":"fs-core-time","rust_version":"1.95","vers":"0.3.0","yanked":false}
+{"cksum":"7030449c278153e20515d7ee951f1f34d137c3f8b97ecebd810115bd0dd7af81","deps":[],"features":{},"links":null,"name":"fs-core-time","rust_version":"1.95","vers":"0.4.0","yanked":false}

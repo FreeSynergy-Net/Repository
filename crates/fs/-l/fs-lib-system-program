@@ -1,0 +1,1 @@
+{"cksum":"9d5685fd9bd25896c0659919085e8cec923bfcbe8e4c7365db807571e35a2ebf","deps":[{"default_features":true,"features":[],"kind":"normal","name":"tempfile","optional":false,"package":null,"registry":"https://github.com/rust-lang/crates.io-index","req":"^3","target":null}],"features":{"fake":[]},"links":null,"name":"fs-lib-system-program","vers":"0.1.0","yanked":false}

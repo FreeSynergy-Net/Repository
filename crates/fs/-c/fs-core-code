@@ -1,0 +1,3 @@
+{"cksum":"60e915372767007507a4e1880a864ab3d7c5b739c723e7ae92ac9dcb9a7ac948","deps":[],"features":{},"links":null,"name":"fs-core-code","rust_version":"1.95","vers":"0.2.0","yanked":false}
+{"cksum":"020c270c66bb8c904b903caa523f6205fbd2ace59666680af645af393a044572","deps":[],"features":{},"links":null,"name":"fs-core-code","rust_version":"1.95","vers":"0.3.0","yanked":false}
+{"cksum":"628189526e8adb6be1f9bb05376d7df9224056e7ac1c6e70ba7dc2a04533f9cd","deps":[],"features":{},"links":null,"name":"fs-core-code","rust_version":"1.95","vers":"0.4.0","yanked":false}
