@@ -2,6 +2,10 @@
 
 These are the open items for this repo. A publish run that needs the repos of `data/rpm-repos.txt` is described in `scripts/check-repos.sh`.
 
+- [ ] 29.12.2026 `data/accepted-signers.toml` must stay equal to the tool's `data/accepted-release-workflows.toml` (a row or a pin round): a newly accepted release workflow commit moves both in the same wave.
+- [ ] 29.12.2026 For release owners: a release that bundles a crate with NO line in `data/crate-sources.toml` is refused whole (every subject of a statement must be bound to the statement's repository): give each crate of a multi-crate release its line before the tag.
+- [ ] 29.12.2026 Two crates of one repository work with the tag rule `refs/tags/v<version>` only while they release in lockstep; a separate release of one crate needs the `<package>-vX.Y.Z` tag form in the verifier first.
+- [ ] 29.12.2026 A name on both lists (imported at old versions and attested later) needs every attested version strictly higher than the imported ones: owners bump before tagging (git module, Linux package, Unix way package).
 - [x] 14.12. the apt step of publish.yml has the same silent-drop shape as the rpm step had: give it the same list + check (`taken`), or write down why not (done 14.12., branch unreviewed/publish-guards-1214)
 - [x] 14.12. the title of the rpm fetch step in publish.yml still says "packages may be missing": update it to the new rule (the repos of `data/rpm-repos.txt` always come, each must yield a package) (done 14.12., branch unreviewed/publish-guards-1214)
 - [x] 14.12. `scripts/check-key-jobs.sh`: demand a full 40-hex `@sha` after `@` in the key job (a branch ref like `@main` passes today), with a red row in `scripts/test_check_key_jobs.sh` (done 14.12., branch unreviewed/publish-guards-1214)
