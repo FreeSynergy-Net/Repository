@@ -91,6 +91,7 @@ mkdir -p "$T/fx/data"
 { for n in fs-lib abc dualx; do printf '[[crate]]\nname = "%s"\nrepository = "https://github.com/FreeSynergy-Net/%s"\n\n' "$n" "$n"; done; } > "$T/fx/data/crate-sources.toml"
 { for x in "old-kernel 0.5.0 $(shaof old-kernel 0.5.0)" "dualx 0.1.0 $(shaof dualx 0.1.0)" "dualx 0.2.0 $(shaof dualx 0.2.0)" "dualx 0.9.0-rc.1 $(shaof dualx 0.9.0-rc.1)" "old-bad 0.1.0 $(shaof old-bad 9.9.9)"; do
     set -- $x; printf '[[crate]]\nname = "%s"\nversion = "%s"\nsha256 = "%s"\n\n' "$1" "$2" "$3"; done; } > "$T/fx/data/crate-import.toml"
+printf '[[signer]]\nsha = "%s"\n' "$SIGNER" > "$T/fx/data/accepted-signers.toml"
 cp -a "$here" "$T/fx/scripts"; FXS=$T/fx/scripts
 # the live site = the signed site + crates/
 mkdir "$T/live"; cp -a "$T/site/." "$T/live/"; mkdir "$T/live/crates"; cp -a "$C/." "$T/live/crates/"
@@ -127,11 +128,11 @@ cat > "$T/bin/gh" << F
 echo "\$*" >> "$T/gh.log"
 [[ \$1 == attestation && \$2 == verify ]] || exit 9
 f=\$3; n=\${f##*/}; d=\$(sha256sum "\$f" | cut -d' ' -f1); b=\${n%.crate}; vers=\${b##*-}; cname=\${b%-*}
-repo=https://github.com/FreeSynergy-Net/\$cname; ref=refs/tags/v\$vers; sd=$SIGNER
-for kv in \$(grep "^\$n " "$T/gh-over" | cut -d' ' -f2-); do case \$kv in repo=*) repo=\${kv#repo=} ;; ref=*) ref=\${kv#ref=} ;; signer=*) sd=\${kv#signer=} ;; esac; done
+repo=https://github.com/FreeSynergy-Net/\$cname; ref=refs/tags/v\$vers; sd=$SIGNER; uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0
+for kv in \$(grep "^\$n " "$T/gh-over" | cut -d' ' -f2-); do case \$kv in repo=*) repo=\${kv#repo=} ;; uri=*) uri=\${kv#uri=} ;; ref=*) ref=\${kv#ref=} ;; signer=*) sd=\${kv#signer=} ;; esac; done
 grep -qxF "\$n" "$T/bad-attest" && { echo "no attestation" >&2; exit 1; }
 grep -qxF "\$n" "$T/bad-digest" && d=0000000000000000000000000000000000000000000000000000000000000000
-printf '[{"verificationResult":{"statement":{"predicateType":"https://slsa.dev/provenance/v1","subject":[{"name":"%s","digest":{"sha256":"%s"}}]},"signature":{"certificate":{"issuer":"https://token.actions.githubusercontent.com","buildSignerURI":"https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0","runnerEnvironment":"github-hosted","sourceRepositoryURI":"%s","sourceRepositoryRef":"%s","buildSignerDigest":"%s"}}}}]\n' "\$n" "\$d" "\$repo" "\$ref" "\$sd"
+printf '[{"verificationResult":{"statement":{"predicateType":"https://slsa.dev/provenance/v1","subject":[{"name":"%s","digest":{"sha256":"%s"}}]},"signature":{"certificate":{"issuer":"https://token.actions.githubusercontent.com","buildSignerURI":"%s","runnerEnvironment":"github-hosted","sourceRepositoryURI":"%s","sourceRepositoryRef":"%s","buildSignerDigest":"%s"}}}}]\n' "\$n" "\$d" "\$uri" "\$repo" "\$ref" "\$sd"
 F
 chmod +x "$T/bin/gh"
 
@@ -252,6 +253,36 @@ refuse "(f5) attestation at another tag than v<version>" 'source ref .*v9.9.9.* 
 echo "abc-0.1.0.crate signer=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" > "$T/gh-over"
 mutant skip-signer-bind verify-crate-attestations.sh '/buildSignerDigest") != signer_sha: die/d'
 refuse "(f6) attestation by another signer commit than the producer named" 'signer commit .*bbbb.* is not the one named by the producer' "$M" c_attest "$C"
+# the signer URI: the release workflow at a tag, or pinned by its full 40-hex commit that equals the producer's signer commit; nothing else
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@$SIGNER" > "$T/gh-over"
+newout; if c_attest "$C" > "$T/out" 2>&1; then pass "(f6a) the signer pinned by the full commit the producer named is accepted"; else fail "(f6a) the commit-pinned signer refused: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
+mutant skip-signer-uri verify-crate-attestations.sh 's/^    if not (tag_ok or sha_ok): die(.*$/    pass/'
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" > "$T/gh-over"
+refuse "(f6b) a 40-hex signer commit that is not the producer's" 'is neither the release workflow at a semver tag nor at the commit named by the producer' "$M" c_attest "$C"
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@${SIGNER:0:12}" > "$T/gh-over"
+refuse "(f6c) a short commit in the signer URI" 'is neither the release workflow at a semver tag nor at the commit' "$M" c_attest "$C"
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/heads/main" > "$T/gh-over"
+refuse "(f6d) the release workflow at a branch" 'is neither the release workflow at a semver tag nor at the commit' "$M" c_attest "$C"
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/other.yml@$SIGNER" > "$T/gh-over"
+refuse "(f6e) another workflow path of the tool repository at the right commit" 'is neither the release workflow at a semver tag nor at the commit' "$M" c_attest "$C"
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-other/.github/workflows/release.yml@$SIGNER" > "$T/gh-over"
+refuse "(f6f) the release workflow of another repository at the right commit" 'is neither the release workflow at a semver tag nor at the commit' "$M" c_attest "$C"
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@${SIGNER^^}" > "$T/gh-over"
+refuse "(f6h) an upper-case commit in the signer URI" 'is neither the release workflow at a semver tag nor at the commit' "$M" c_attest "$C"
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@$SIGNER/x" > "$T/gh-over"
+refuse "(f6i) a suffix after the commit in the signer URI" 'is neither the release workflow at a semver tag nor at the commit' "$M" c_attest "$C"
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/latest" > "$T/gh-over"
+refuse "(f6j) a tag that is no semver tag" 'is neither the release workflow at a semver tag nor at the commit' "$M" c_attest "$C"
+# the list is the trust: a producer-named commit that equals the certificate's digest but is not on the list is refused, for the commit form AND the tag form
+rm -rf "$T/fx2"; mkdir -p "$T/fx2"; cp -a "$T/fx/data" "$T/fx2/data"; cp -a "$here" "$T/fx2/scripts"
+printf '[[signer]]\nsha = "dddddddddddddddddddddddddddddddddddddddd"\n' > "$T/fx2/data/accepted-signers.toml"
+for form in "https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@$SIGNER" "https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0"; do
+  echo "abc-0.1.0.crate uri=$form" > "$T/gh-over"
+  if S=$T/fx2/scripts c_attest "$C" > "$T/out" 2>&1; then fail "(f6k) a signer commit that is not on the accepted list was accepted ($form)"
+  elif grep -q 'is not on the accepted signer list' "$T/out"; then pass "(f6k) a signer commit that is not on the accepted list is refused ($form)"; else fail "(f6k) refused for another reason: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
+done
+echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0" > "$T/gh-over"
+newout; if c_attest "$C" > "$T/out" 2>&1; then pass "(f6g) the tag form stays accepted"; else fail "(f6g) the tag form refused: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
 : > "$T/gh-over"
 # the class and the allow-lists (class 1 attested, class 2 imported)
 echo "== (f7)-(f20) classes, allow-list and import list"
@@ -320,6 +351,9 @@ names=$(grep '^name = ' "$here/../data/crate-sources.toml" | LC_ALL=C sort | tr 
 want='name = "fs-connection-contract",name = "fs-core-code",name = "fs-core-command",name = "fs-core-format",name = "fs-core-format-command-line",name = "fs-core-format-finding",name = "fs-core-format-html",name = "fs-core-format-markdown",name = "fs-core-format-mcp",name = "fs-core-format-path",name = "fs-core-format-reader",name = "fs-core-format-synonyms",name = "fs-core-format-target",name = "fs-core-format-toml",name = "fs-core-format-workflow",name = "fs-core-object-text",name = "fs-core-object-text-icu",name = "fs-core-registry",name = "fs-core-time",name = "fs-core-value",name = "fs-format-appstream",name = "fs-format-fsp",name = "fs-format-targz",name = "fs-format-tuf",name = "fs-git-service",name = "fs-module-git",name = "fs-module-repository-kinds",name = "fs-module-repository-signed",name = "fs-object",name = "fs-object-raster",name = "fs-object-stylesheet",name = "fs-objects",name = "fs-os-linux",name = "fs-os-unix-way",'
 imports=$(grep -c '^\[\[crate\]\]' "$here/../data/crate-import.toml" || true)
 if [ "$names" = "$want" ] && [ "$imports" = 699 ]; then pass "(f21) data/crate-sources.toml lists exactly the registry crates, the object crates (fs-object, fs-objects, the two text crates, fs-object-stylesheet, fs-object-raster), fs-format-targz, fs-format-tuf, fs-format-appstream, the 12 crates of the format core release (fs-core-format and its family) and fs-format-fsp from its own repository, the two crates of the repositories module (fs-module-repository-kinds, fs-module-repository-signed), fs-os-linux, fs-os-unix-way, fs-connection-contract and fs-module-git (each the one repository that releases it; the rpm kind lives in the Linux package) and data/crate-import.toml ships the 699 imported triples of the old index"; else fail "(f21) a shipped data list is not as rowed: sources=[$names] imports=$imports"; fi
+
+# the shipped accepted signer list holds exactly the one release workflow commit the tool's list holds
+if [ "$(grep '^sha = ' "$here/../data/accepted-signers.toml" | tr -d '\n')" = 'sha = "d31aa75d8cef5cf8a90b232835ea85e70825ac09"' ]; then pass "(f22) data/accepted-signers.toml lists exactly the one accepted release workflow commit"; else fail "(f22) the shipped accepted signer list is not as rowed"; fi
 
 # --- (h) a path with .. in a listing --------------------------------------------------------------------------------
 # h1: unsigned listing (crates MANIFEST.sha256); the server has the file at the top, curl would squash the .. and the file would land outside crates/

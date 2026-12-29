@@ -1,0 +1,7 @@
+# Accepted signer commits (data, read by scripts/verify-crate-attestations.sh at the reviewed revision of THIS repository, never from downloaded data).
+# A signer URI of the form release.yml@<40-hex commit> counts only when that commit is on THIS list AND equals the signer commit of the attestation AND
+# the signer commit the producer named: the producer's word alone never admits a signer. The tag form (release.yml@refs/tags/v<semver>) needs no entry here.
+# A newly accepted release workflow commit is added in the same wave as the pin of the callers (two security rows); never edit this list by the producer's data.
+
+[[signer]]
+sha = "d31aa75d8cef5cf8a90b232835ea85e70825ac09"

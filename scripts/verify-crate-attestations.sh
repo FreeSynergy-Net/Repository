@@ -3,7 +3,7 @@
 # MANIFEST.sha256; the class is never inferred from a missing attestation):
 #   attested  the file carries a build attestation: `gh attestation verify` does the cryptography with the flags below, then the JSON it printed is read again
 #             (the exit code alone is not trusted): a non-empty list; in EVERY entry the predicate type, exactly one subject whose name is the file name and whose
-#             sha256 is the sha256 of the file, the OIDC issuer, a signer workflow at a tag of the release workflow below, a GitHub-hosted runner, the source
+#             sha256 is the sha256 of the file, the OIDC issuer, a signer workflow of the release workflow below at a tag or pinned by its full 40-hex commit (then exactly the commit the producer named), a GitHub-hosted runner, the source
 #             repository EXACTLY the one data/crate-sources.toml allows for that crate name, the source ref EXACTLY refs/tags/v<version>, and the signer commit
 #             the one named in crates-class.tsv. A crate name that is not on the list is refused; so is an attested (name, version) that class imported holds.
 #             A name may be imported at OLD versions and attested from a later version on: every attested version of such a name must be strictly HIGHER by semantic
@@ -26,6 +26,7 @@ HOSTNAME_GH="github.com"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SOURCES="$here/../data/crate-sources.toml"   # allow-list: crate name -> the ONE repository that may attest it
 IMPORTS="$here/../data/crate-import.toml"    # class imported: exact triples (name, version, sha256)
+SIGNERS="$here/../data/accepted-signers.toml"  # the release workflow commits that may sign by commit (never from the producer)
 dir=${1:?usage: verify-crate-attestations.sh DIR}
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 "$here/verify-crates.sh" "$dir" > /dev/null
@@ -36,6 +37,8 @@ python3 -I - "$dir" "$tmp/list" "$SOURCES" "$IMPORTS" "https://$HOSTNAME_GH/$OWN
 import os, re, sys, tomllib
 root, listfile, sources_f, imports_f, owner_prefix = sys.argv[1:]
 NAME_RE = re.compile(r"[a-z0-9_-]+"); VERS_RE = re.compile(r"[0-9A-Za-z.+-]+"); SHA_RE = re.compile(r"[0-9a-f]{64}"); COMMIT_RE = re.compile(r"[0-9a-f]{40}")
+try: accepted = {e.get("sha") for e in tomllib.load(open(signers_file, "rb")).get("signer", [])}
+except (OSError, ValueError): print("error: the accepted signer list is unreadable", file=sys.stderr); sys.exit(1)
 def die(m): print("error: " + m, file=sys.stderr); sys.exit(1)
 SEMVER_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
 def semver_key(v):
@@ -120,9 +123,9 @@ while IFS=$'\t' read -r kind ck rel repo tag signer; do
     --cert-oidc-issuer "$OIDC_ISSUER" --hostname "$HOSTNAME_GH" --deny-self-hosted-runners --format json > "$tmp/out.json" 2> "$tmp/err" < /dev/null; then
     echo "error: no valid attestation of $OWNER for $rel: $(tail -3 "$tmp/err" | tr '\n' ' ')" >&2; exit 1
   fi
-  python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@refs/tags/" "$repo" "refs/tags/$tag" "$signer" <<'PY' || exit 1
-import json, sys
-path, name, digest, ptype, issuer, signer, repo, ref, signer_sha = sys.argv[1:]
+  python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@" "$repo" "refs/tags/$tag" "$signer" "$SIGNERS" <<'PY' || exit 1
+import json, re, sys, tomllib
+path, name, digest, ptype, issuer, signer, repo, ref, signer_sha, signers_file = sys.argv[1:]
 def die(m): print("error: attestation of %s: %s" % (name, m), file=sys.stderr); sys.exit(1)
 try: entries = json.load(open(path))
 except ValueError: die("the verify output is not JSON")
@@ -139,8 +142,14 @@ for e in entries:
     cert = (r.get("signature") or {}).get("certificate")
     if not isinstance(cert, dict): die("no certificate")
     if cert.get("issuer") != issuer: die("issuer %r" % cert.get("issuer"))
-    if not str(cert.get("buildSignerURI", "")).startswith(signer): die("signer %r is not the release workflow at a tag" % cert.get("buildSignerURI"))
+    uri = str(cert.get("buildSignerURI", ""))
+    tail = uri[len(signer):] if uri.startswith(signer) else ""
+    # exactly the release workflow at a semver tag, or at ONE full lower-case 40-hex commit that is the commit the producer named; BOTH forms need that commit on the accepted list (a tag can be moved: the list is the trust)
+    tag_ok = re.fullmatch(r"refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?", tail) is not None
+    sha_ok = re.fullmatch(r"[0-9a-f]{40}", tail) is not None and tail == signer_sha
+    if not (tag_ok or sha_ok): die("signer %r is neither the release workflow at a semver tag nor at the commit named by the producer" % uri)
     if cert.get("buildSignerDigest") != signer_sha: die("signer commit %r is not the one named by the producer (%s)" % (cert.get("buildSignerDigest"), signer_sha))
+    if signer_sha not in accepted: die("signer commit %s is not on the accepted signer list of this repository" % signer_sha)
     if cert.get("runnerEnvironment") != "github-hosted": die("runner %r" % cert.get("runnerEnvironment"))
     if cert.get("sourceRepositoryURI") != repo: die("source repo %r is not the allow-listed repository %s of this crate" % (cert.get("sourceRepositoryURI"), repo))
     if cert.get("sourceRepositoryRef") != ref: die("source ref %r is not %s" % (cert.get("sourceRepositoryRef"), ref))
