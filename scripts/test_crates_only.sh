@@ -128,11 +128,18 @@ cat > "$T/bin/gh" << F
 echo "\$*" >> "$T/gh.log"
 [[ \$1 == attestation && \$2 == verify ]] || exit 9
 f=\$3; n=\${f##*/}; d=\$(sha256sum "\$f" | cut -d' ' -f1); b=\${n%.crate}; vers=\${b##*-}; cname=\${b%-*}
-repo=https://github.com/FreeSynergy-Net/\$cname; ref=refs/tags/v\$vers; sd=$SIGNER; uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0
-for kv in \$(grep "^\$n " "$T/gh-over" | cut -d' ' -f2-); do case \$kv in repo=*) repo=\${kv#repo=} ;; uri=*) uri=\${kv#uri=} ;; ref=*) ref=\${kv#ref=} ;; signer=*) sd=\${kv#signer=} ;; esac; done
+repo=https://github.com/FreeSynergy-Net/\$cname; ref=refs/tags/v\$vers; sd=$SIGNER; subj=self; uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0
+for kv in \$(grep "^\$n " "$T/gh-over" | cut -d' ' -f2-); do case \$kv in repo=*) repo=\${kv#repo=} ;; uri=*) uri=\${kv#uri=} ;; subj=*) subj=\${kv#subj=} ;; ref=*) ref=\${kv#ref=} ;; signer=*) sd=\${kv#signer=} ;; esac; done
 grep -qxF "\$n" "$T/bad-attest" && { echo "no attestation" >&2; exit 1; }
 grep -qxF "\$n" "$T/bad-digest" && d=0000000000000000000000000000000000000000000000000000000000000000
-printf '[{"verificationResult":{"statement":{"predicateType":"https://slsa.dev/provenance/v1","subject":[{"name":"%s","digest":{"sha256":"%s"}}]},"signature":{"certificate":{"issuer":"https://token.actions.githubusercontent.com","buildSignerURI":"%s","runnerEnvironment":"github-hosted","sourceRepositoryURI":"%s","sourceRepositoryRef":"%s","buildSignerDigest":"%s"}}}}]\n' "\$n" "\$d" "\$uri" "\$repo" "\$ref" "\$sd"
+subjects=; IFS=, read -ra toks <<< "\$subj"
+for t in "\${toks[@]}"; do case \$t in
+  self) sub="{\\"name\\":\\"\$n\\",\\"digest\\":{\\"sha256\\":\\"\$d\\"}}" ;;
+  sib:*) sf=\${t#sib:}; sub="{\\"name\\":\\"\$sf\\",\\"digest\\":{\\"sha256\\":\\"\$(sha256sum "\$(dirname "\$f")/\$sf" | cut -d' ' -f1)\\"}}" ;;
+  bad:*) sf=\${t#bad:}; sub="{\\"name\\":\\"\$sf\\",\\"digest\\":{\\"sha256\\":\\"1111111111111111111111111111111111111111111111111111111111111111\\"}}" ;;
+  ghost:*) sf=\${t#ghost:}; sub="{\\"name\\":\\"\$sf\\",\\"digest\\":{\\"sha256\\":\\"2222222222222222222222222222222222222222222222222222222222222222\\"}}" ;;
+esac; subjects=\${subjects:+\$subjects,}\$sub; done
+printf '[{"verificationResult":{"statement":{"predicateType":"https://slsa.dev/provenance/v1","subject":[%s]},"signature":{"certificate":{"issuer":"https://token.actions.githubusercontent.com","buildSignerURI":"%s","runnerEnvironment":"github-hosted","sourceRepositoryURI":"%s","sourceRepositoryRef":"%s","buildSignerDigest":"%s"}}}}]\n' "\$subjects" "\$uri" "\$repo" "\$ref" "\$sd"
 F
 chmod +x "$T/bin/gh"
 
@@ -238,8 +245,8 @@ rm -rf "$T/c"; cp -a "$C" "$T/c"; rm "$T/c/MANIFEST.sha256"
 refuse "(g3) crates tree without MANIFEST.sha256" 'MANIFEST.sha256 is missing' "" c_crates "$T/c"
 # attestation: digest in the JSON differs from the file; gh refuses
 : > "$T/gh.log"; echo abc-0.1.0.crate > "$T/bad-digest"
-mutant skip-digest verify-crate-attestations.sh '/subject digest differs from the file/d'
-refuse "(f2) attestation JSON names another digest than the file" 'subject digest differs from the file' "$M" c_attest "$C"
+mutant skip-digest verify-crate-attestations.sh '/no subject names this file with its sha256/d'
+refuse "(f2) attestation JSON names another digest than the file" 'no subject names this file with its sha256' "$M" c_attest "$C"
 : > "$T/bad-digest"; echo fs-lib-1.1.0.crate > "$T/bad-attest"
 refuse "(f3) gh attestation verify refuses one .crate" 'no valid attestation of FreeSynergy-Net for crates/fs-lib/fs-lib-1.1.0.crate' "" c_attest "$C"
 : > "$T/bad-attest"
@@ -283,6 +290,31 @@ for form in "https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflow
 done
 echo "abc-0.1.0.crate uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0" > "$T/gh-over"
 newout; if c_attest "$C" > "$T/out" 2>&1; then pass "(f6g) the tag form stays accepted"; else fail "(f6g) the tag form refused: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
+# a release of several crates is attested once with every file as a subject: this crate counts when ONE subject holds exactly its bare name AND its sha256
+echo "fs-lib-1.0.0.crate subj=self,sib:fs-lib-1.1.0.crate" > "$T/gh-over"; echo "fs-lib-1.1.0.crate subj=self,sib:fs-lib-1.0.0.crate" >> "$T/gh-over"
+newout; if c_attest "$C" > "$T/out" 2>&1; then pass "(g1) two crates of one repository named in one statement both pass"; else fail "(g1) a two-subject statement refused: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
+echo "fs-lib-1.1.0.crate subj=bad:fs-lib-1.1.0.crate" > "$T/gh-over"
+mutant skip-subject-digest verify-crate-attestations.sh '/no subject names this file with its sha256/d'
+refuse "(g2) a wrong digest for the crate itself in the statement refuses THAT crate" 'attestation of fs-lib-1.1.0.crate: no subject names this file with its sha256' "$M" c_attest "$C"
+grep -q 'attestation of fs-lib-1.0.0.crate' "$T/out" && fail "(g2) the other crate of the statement was refused too" || pass "(g2) the other crate is not blamed"
+echo "fs-lib-1.1.0.crate subj=ghost:fs-lib-9.9.9.crate" > "$T/gh-over"
+refuse "(g3) a statement that names no subject of this file (another version only)" 'no subject names this file with its sha256' "$M" c_attest "$C"
+echo "fs-lib-1.1.0.crate subj=self,ghost:abc-0.1.0.crate" > "$T/gh-over"
+mutant skip-subject-bind verify-crate-attestations.sh '/is not bound to the repository %s of this statement/d'
+refuse "(g4) a statement that also lists a file of ANOTHER repository (bundling another repository's bytes)" 'is not bound to the repository https://github.com/FreeSynergy-Net/fs-lib of this statement' "$M" c_attest "$C"
+echo "fs-lib-1.1.0.crate subj=self,self" > "$T/gh-over"
+mutant skip-subject-repeat verify-crate-attestations.sh '/a subject name is repeated/d'
+refuse "(g5) a repeated subject name (even with the same digest)" 'a subject name is repeated' "$M" c_attest "$C"
+echo "fs-lib-1.1.0.crate subj=self,ghost:sub/fs-lib-1.0.0.crate" > "$T/gh-over"
+mutant skip-subject-bare verify-crate-attestations.sh 's/if m is None: die(.*$/if m is None: continue/'
+refuse "(g6) a subject name that is not a bare <name>-<version>.crate file name" 'is not a bare <name>-<version>.crate file name' "$M" c_attest "$C"
+echo "fs-lib-1.1.0.crate subj=self,ghost:fs-lib-1.0.0.crate.sig" > "$T/gh-over"
+refuse "(g6b) a subject name with another suffix" 'is not a bare <name>-<version>.crate file name' "$M" c_attest "$C"
+many=self; for k in $(seq 1 512); do many="$many,ghost:fs-lib-0.0.$k.crate"; done
+echo "fs-lib-1.1.0.crate subj=$many" > "$T/gh-over"
+mutant skip-subject-max verify-crate-attestations.sh '/names more than %d subjects/d'
+refuse "(g7) a statement with more than 512 subjects" 'names more than 512 subjects' "$M" c_attest "$C"
+: > "$T/gh-over"
 : > "$T/gh-over"
 # the class and the allow-lists (class 1 attested, class 2 imported)
 echo "== (f7)-(f20) classes, allow-list and import list"

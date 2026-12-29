@@ -121,11 +121,15 @@ while IFS=$'\t' read -r kind ck rel repo tag signer; do
     --cert-oidc-issuer "$OIDC_ISSUER" --hostname "$HOSTNAME_GH" --deny-self-hosted-runners --format json > "$tmp/out.json" 2> "$tmp/err" < /dev/null; then
     echo "error: no valid attestation of $OWNER for $rel: $(tail -3 "$tmp/err" | tr '\n' ' ')" >&2; exit 1
   fi
-  python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@" "$repo" "refs/tags/$tag" "$signer" "$SIGNERS" <<'PY' || exit 1
+  python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@" "$repo" "refs/tags/$tag" "$signer" "$SIGNERS" "$SOURCES" <<'PY' || exit 1
 import json, re, sys, tomllib
-path, name, digest, ptype, issuer, signer, repo, ref, signer_sha, signers_file = sys.argv[1:]
+path, name, digest, ptype, issuer, signer, repo, ref, signer_sha, signers_file, sources_file = sys.argv[1:]
 try: accepted = {e.get("sha") for e in tomllib.load(open(signers_file, "rb")).get("signer", [])}
 except (OSError, ValueError): print("error: the accepted signer list is unreadable", file=sys.stderr); sys.exit(1)
+try: bound = {c.get("name"): c.get("repository") for c in tomllib.load(open(sources_file, "rb")).get("crate", [])}
+except (OSError, ValueError): print("error: the crate source list is unreadable", file=sys.stderr); sys.exit(1)
+BARE = re.compile(r"([a-z0-9_-]+)-([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)\.crate")
+SUBJECTS_MAX = 512
 def die(m): print("error: attestation of %s: %s" % (name, m), file=sys.stderr); sys.exit(1)
 try: entries = json.load(open(path))
 except ValueError: die("the verify output is not JSON")
@@ -136,9 +140,16 @@ for e in entries:
     if not isinstance(st, dict): die("an entry has no statement")
     if st.get("predicateType") != ptype: die("predicate type %r" % st.get("predicateType"))
     subj = st.get("subject")
-    if not isinstance(subj, list) or len(subj) != 1 or not isinstance(subj[0], dict): die("the statement must name exactly one subject")
-    if subj[0].get("name") != name: die("subject name %r" % subj[0].get("name"))
-    if (subj[0].get("digest") or {}).get("sha256") != digest: die("subject digest differs from the file")
+    # a release of several crates is attested ONCE with every .crate file as a subject: this crate counts when ONE subject holds exactly its bare name AND its sha256
+    if not isinstance(subj, list) or not subj or not all(isinstance(x, dict) for x in subj): die("the statement must name its subjects")
+    if len(subj) > SUBJECTS_MAX: die("the statement names more than %d subjects" % SUBJECTS_MAX)
+    names = [x.get("name") for x in subj]
+    if len(set(map(str, names))) != len(names): die("a subject name is repeated")
+    for n in names:
+        m = BARE.fullmatch(n) if isinstance(n, str) else None
+        if m is None: die("subject name %r is not a bare <name>-<version>.crate file name" % n)
+        if bound.get(m.group(1)) != repo: die("subject %s is not bound to the repository %s of this statement by the crate source list" % (n, repo))
+    if not any(x.get("name") == name and (x.get("digest") or {}).get("sha256") == digest for x in subj): die("no subject names this file with its sha256")
     cert = (r.get("signature") or {}).get("certificate")
     if not isinstance(cert, dict): die("no certificate")
     if cert.get("issuer") != issuer: die("issuer %r" % cert.get("issuer"))
