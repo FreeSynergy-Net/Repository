@@ -1,5 +1,5 @@
 46c0282608d012e42fbe86a108eabd57b2e19f52c3943c1da25c375bfc462180  config.json
-98b488039255a33ef935629196cef6f7d77a44d845e3c3733eac6ec4a5f22250  crates-class.tsv
+d1aa50699104bfc09d1331b0d4f125896a22d5f2b323480805881b4fc484653e  crates-class.tsv
 9ef8ec5999311da5ad375de41f8c6cea93f582222705d177e6fc30cd17d06410  fs/-a/fs-actor-kinds
 14d8cdfadef8b2763b07fc046c2412a34379d9f6910d0b8f7b5cca3305cf7c15  fs/-a/fs-agreement-directory
 ad81dc0f5947c574a6bcad2a9e5ff5a905b2e85ef4f41d2f0c51de84926c30c9  fs/-b/fs-ballot
@@ -17,10 +17,11 @@ a6bf9b68f0e5543d277445b1c51431a147f49dfc00281d143137d947a8d7ea19  fs/-c/fs-conne
 8fc6b1aca5f24baace33cb2626938471ae9f94e0083991b28de916e1174ab911  fs/-c/fs-core-characters
 3e909f0ca75db712f47832ba959e25d44df84d58092bcb88b28dd781ae291f67  fs/-c/fs-core-code
 24f0dd28cc1cc99d39f3b30bb0021927bb1cfe0233f78c3bc29f0eb88c7d1581  fs/-c/fs-core-command
-73b08f106430e28e291cc6eda522bfc2bbb8eb878299209b986098a9ac1bab5d  fs/-c/fs-core-connections
+0db31ba937d25f954a9d6794a0adb7798638e94f68acc51db452aa3064a6df6f  fs/-c/fs-core-connections
 dc21a286663a5cbd247908efb6ae9e8cc675e221fd75ba7201141b93cdbf22c5  fs/-c/fs-core-format
 d26244cd6499b0544ecc48ed16d474d300f3ee678095804955eb30b7ba77a087  fs/-c/fs-core-object-text
 9288f9d42ace758c13837c6792c5fd85049cac5dd5363efbb915eccafadc14c8  fs/-c/fs-core-object-text-icu
+b08661f16fe8e6e04ca1fcddbacece47d4944a093ef5b22065f2632cb6bdfd15  fs/-c/fs-core-os
 2925b97b7873f8f9bcf5abcf1398167bd492f39afca10ca1baaaa1d8247683a0  fs/-c/fs-core-registry
 50df7900bb23107cac32fafcc52200843fb89e25f34d1b66dc4bfff8b4ac8330  fs/-c/fs-core-time
 47273214d0ac826ed7c9f61c39bbf992852d123747009d5c0e6ef787a023c4cb  fs/-c/fs-core-value
@@ -38,11 +39,13 @@ d317a719f8ec6b65fb25555f6bb3ba3c466aface75bf9a50fe410feb794fe8a2  fs/-f/fs-forma
 a300ca055ef7b2b58e211d0fbc843a9cb8dc87a2d7b8625f193986664940db54  fs/-f/fs-format-markdown-tasks
 81bcbb6d44a8eb6dbdf532ff0590fc6ba8b8a2c67edfc65dbb5c2e042ecacd35  fs/-f/fs-format-msi
 150aa9e1129c3bebfb44c4bececc350fc81ee51dd21b0c952246f109e25f3f4e  fs/-f/fs-format-rpm
+89597c284d6141b06f65d6a21a445697cf8683148e496c5ef3ab64a4d3ef6c62  fs/-f/fs-format-synonyms
 5194ebf0c01357d68445136bb9d0b618360d701a92dcd379e74763aa1f310c40  fs/-f/fs-format-targz
 dfa9d94ec00e21ce66a958bdf9e641bce459ccfc338542871bbbf65105e72bee  fs/-f/fs-format-toml
 b9e2f4a03db18f8b1a7a2609f3631d427536e16f37783f4b5e4d05b0ea328b45  fs/-f/fs-format-tuf
 266c3c5017b129601e652006d9dee3bf4053e7d6b10331883f32bc5e7d0783e4  fs/-g/fs-geo
-0119030729415d8946748638a6578a7f826d2c7c855cf5f9762f31a01f7d6033  fs/-g/fs-git-service
+a70b5340be15382308d24cd2dba05b8fa69f8754b3651ed8bfca7a1edb3c9e7b  fs/-g/fs-git-credential-helper
+b98ef5e878dfddf1db6e52e500be31882e105a285313026e8f321289a8f4408e  fs/-g/fs-git-service
 3c7ef14629dc9d6603e1a3b4023fe0e80703b9f5157e610ea6700225aa4a48c5  fs/-g/fs-group
 1d3f359d39ed9ded2b271c3234ed6404606ac76ef1c66bcda11546fb901d0e90  fs/-g/fs-group-directory
 c62f575dce0a2dd8a3d95d3ea9da35ebf767900b7ef0e0e98b8b2d7f848e4832  fs/-g/fs-group-service
@@ -109,7 +112,7 @@ bc3c31313b27786f8c717717ca03a73cc1cc19b107749b8edeea830f4b788e5d  fs/-m/fs-modul
 44768d602e195c8b2ca7e9e4dc0bdb753d6ee77a31fdaccd6e92d60e70e567cf  fs/-m/fs-module-decision
 581fc9f611a6dd917478c477349a117967b3b412b0a9ecd63643b6b18f209cde  fs/-m/fs-module-event
 5b0f8ee5ba0131a8265a37733d3c623571b4cf1e011cbee7d75ecac1c7841e70  fs/-m/fs-module-event-service
-45eaec0bb5df1261af187395e00682ac2899aed80b57f4b38c601fb4226c6489  fs/-m/fs-module-git
+33e86b29efb87214e923499829e6f8924de04076601bb8d9345aa176c597b432  fs/-m/fs-module-git
 f2910d3cb3a697021dfcc70f5952e8a2e7f4619eafb385da7b3b6d5032343a7f  fs/-m/fs-module-message-contract
 6e2db3303c092f95e2acd63faf0e205bfde5bd59d9d2243a1c2e08ff8e4ec6f6  fs/-m/fs-module-survey
 5aa2401a2af27c6ce1be4a1705e0d56855a3fbdc6d2817471cdc7152d8de2cfe  fs/-m/fs-modules-planning
