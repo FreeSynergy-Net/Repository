@@ -13,7 +13,8 @@ mutant() { # <name> <sed expression> <expected text>
   grep -q -F "$3" <<<"$out" || { echo "FAIL: mutant $1 is red for another reason: $out"; exit 1; }
   echo "ok: $1"
 }
-mutant push-other-ref 's#git push origin HEAD:refs/heads/main#git push origin HEAD:refs/heads/other#' "refs/heads/main only"
+mutant push-other-ref 's#git push origin HEAD:refs/heads/main#git push origin HEAD:refs/heads/other#' "git push must be exactly"
+mutant push-force 's#git push origin HEAD:refs/heads/main#git push --force origin HEAD:refs/heads/main#' "git push must be exactly"
 mutant dry-run-off 's#^        default: true#        default: false#' "dry_run must default to true"
 # shellcheck disable=SC2016 # a GitHub expression inside a sed text, not a shell variable
 mutant secrets 's#GITHUB_TOKEN_PLACEHOLDER##;s#^    needs: \[fetch-crates\]#    needs: [fetch-crates]\n    env2: ${{ secrets.TOKEN }}#' "names secrets"

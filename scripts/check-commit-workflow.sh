@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Shape of a commit workflow of this repo (check.yml): ONE read job (verify/build) and ONE write job `commit`, nothing else. Usage:
-#   check-commit-workflow.sh LABEL WORKFLOW GROUP READ_JOB TARGET_REF "INPUT INPUT ..."
+#   check-commit-workflow.sh LABEL WORKFLOW GROUP READ_JOB PUSH_LINE "INPUT INPUT ..."
 # Rules (text checks on the lines without comments, no parser): trigger workflow_dispatch only; the named inputs exist and dry_run defaults to true;
 # top permissions exactly contents: read; NO secrets, NO environment, no id-token, no pages permission, no signing key; jobs exactly READ_JOB and commit;
-# `contents: write` stands exactly once and it is in the job commit; every `uses:` is pinned by a full 40-hex sha; `git push` stands exactly once, goes to
-# TARGET_REF only and sits in a step that runs only without dry_run; the concurrency group is GROUP without cancel.
+# `contents: write` stands exactly once and it is in the job commit; every `uses:` is pinned by a full 40-hex sha; `git push` stands exactly once and is
+# the ONE exact line PUSH_LINE (so no --force, no other ref) and sits in a step that runs only without dry_run; the concurrency group is GROUP without cancel.
 # Threat model (honest): this protects against MISTAKES, not against someone who can change the workflow and this check.
 set -euo pipefail
-label=${1:?usage: check-commit-workflow.sh LABEL WORKFLOW GROUP READ_JOB TARGET_REF INPUTS}; wf=${2:?}; group=${3:?}; readjob=${4:?}; target=${5:?}; inputs=${6:?}
+label=${1:?usage: check-commit-workflow.sh LABEL WORKFLOW GROUP READ_JOB PUSH_LINE INPUTS}; wf=${2:?}; group=${3:?}; readjob=${4:?}; pushline=${5:?}; inputs=${6:?}
 [ -f "$wf" ] || { echo "$label: $wf is missing"; exit 1; }
 body=$(grep -v -E '^[[:space:]]*#' "$wf")
 red=0
@@ -29,7 +29,7 @@ sed -n '/^  commit:$/,$p' <<<"$body" | grep -q -E 'contents:[[:space:]]*write' |
 unpinned=$(grep -E '^[[:space:]]*(-[[:space:]]+)?uses:' <<<"$body" | grep -v -E 'uses:[[:space:]]+[A-Za-z0-9_./-]+@[0-9a-f]{40}([[:space:]]|$)' || true)
 [ -z "$unpinned" ] || bad "every uses: must be pinned by a full 40-hex sha: $unpinned"
 [ "$(count 'git push')" = 1 ] || bad "git push must stand exactly once"
-has "git push [^ ]*[[:space:]]*(origin )?HEAD:$target\$" || bad "git push must go to $target only"
+[ "$(grep -E 'git push' <<<"$body" | sed -e 's/^[[:space:]]*//')" = "$pushline" ] || bad "git push must be exactly: $pushline"
 step=$(sed -n '/name: "Commit and push/,$p' <<<"$body" | sed -n '1,/git push/p')
 # shellcheck disable=SC2016 # a GitHub expression, not a shell variable
 grep -q -F 'if: ${{ !inputs.dry_run }}' <<<"$step" || bad "the push step must run only without dry_run"
