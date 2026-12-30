@@ -63,13 +63,13 @@ jobs:
           mkdir -p work/rpm/stable preview/rpm/stable
           scripts/build-rpm.sh rpms/stable stable work
           rm -rf work/rpm/stable/repodata
-          createrepo_c --baseurl "$RPM_BASEURL" work/rpm/stable
+          createrepo_c --compress-type gz --baseurl "$RPM_BASEURL" work/rpm/stable
           # read back: every fetched .rpm is named by exactly one location line of primary.xml
-          zcat work/rpm/stable/repodata/*-primary.xml.gz > "$RUNNER_TEMP/primary.xml" 2>/dev/null || xzcat work/rpm/stable/repodata/*-primary.xml.* > "$RUNNER_TEMP/primary.xml"
+          zcat work/rpm/stable/repodata/*-primary.xml.gz > "$RUNNER_TEMP/primary.xml"
           for f in rpms/stable/*.rpm; do
             [ "$(grep -c -F "href=\"$(basename "$f")\"" "$RUNNER_TEMP/primary.xml")" = 1 ] || { echo "::error::$(basename "$f") is not listed exactly once in primary.xml"; exit 1; }
           done
-          grep -q -F "xml:base=\"${RPM_BASEURL%/}\"" "$RUNNER_TEMP/primary.xml" || { echo "::error::the index does not carry the baseurl"; exit 1; }
+          grep -q -F "xml:base=\"$RPM_BASEURL\"" "$RUNNER_TEMP/primary.xml" || { echo "::error::the index does not carry the baseurl"; exit 1; }
           cp -R work/rpm/stable/repodata preview/rpm/stable/repodata
           echo "list_sha=$(scripts/assemble-site.sh --list-sha preview)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
