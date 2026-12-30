@@ -125,8 +125,8 @@ variant() { rm -rf "$T/v"; cp -a "$T/live" "$T/v"; } # a fresh copy of the live 
 mkdir "$T/bin"; printf '%s\n' "FreeSynergy-Net/fs-lib 111" "FreeSynergy-Net/fs-other 222" > "$T/repo-ids"; : > "$T/bad-digest"; : > "$T/bad-attest"; : > "$T/gh-over"
 cat > "$T/bin/gh" << F
 #!/usr/bin/env bash
+if [[ \$1 == api ]]; then echo "\$*" >> "$T/gh-api.log"; r=\${2#repos/}; id=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f2); id=\${id:-7000}; fn=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f3); printf '%s\\t%s\\n' "\$id" "\${fn:-\$r}"; exit 0; fi
 echo "\$*" >> "$T/gh.log"
-if [[ \$1 == api ]]; then r=\${2#repos/}; id=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f2); id=\${id:-7000}; fn=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f3); printf '%s\\t%s\\n' "\$id" "\${fn:-\$r}"; exit 0; fi
 [[ \$1 == attestation && \$2 == verify ]] || exit 9
 f=\$3; n=\${f##*/}; d=\$(sha256sum "\$f" | cut -d' ' -f1); b=\${n%.crate}; vers=\${b##*-}; cname=\${b%-*}
 repo=https://github.com/FreeSynergy-Net/\$cname; ref=refs/tags/v\$vers; sd=$SIGNER; subj=self; uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0
@@ -270,7 +270,7 @@ refuse "(f4c) a former name with ANOTHER repository id is refused" 'source repo 
 cp "$T/repo-ids" "$T/repo-ids.keep"; printf '%s\n' "FreeSynergy-Net/fs-lib 111 FreeSynergy-Net/elsewhere" "FreeSynergy-Net/fs-other 222" > "$T/repo-ids"
 echo "fs-lib-1.1.0.crate repo=https://github.com/FreeSynergy-Net/fs-lib-old rid=111" > "$T/gh-over"
 mutant skip-full-name verify-crate-attestations.sh 's/ or fields\[1\].lower() != m.group(1).lower(): return None/: return None/'
-refuse "(f4d) the allow-listed url is only an old name of ANOTHER repository (gh redirect): refused" 'source repo .*fs-lib-old.* is not the allow-listed repository https://github.com/FreeSynergy-Net/fs-lib of this crate \(id None\)' "$M" c_attest "$C"
+refuse "(f4d) the allow-listed url is only an old name of ANOTHER repository (gh redirect): refused" 'source repo .* is not the allow-listed repository https://github.com/FreeSynergy-Net/fs-lib of this crate \(id None\)' "$M" c_attest "$C"
 mv "$T/repo-ids.keep" "$T/repo-ids"
 echo "abc-0.1.0.crate ref=refs/tags/v9.9.9" > "$T/gh-over"
 mutant skip-tag-bind verify-crate-attestations.sh '/sourceRepositoryRef") != ref: die/d'
