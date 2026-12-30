@@ -122,7 +122,7 @@ while IFS=$'\t' read -r kind ck rel repo tag signer; do
     echo "error: no valid attestation of $OWNER for $rel: $(tail -3 "$tmp/err" | tr '\n' ' ')" >&2; exit 1
   fi
   python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@" "$repo" "refs/tags/$tag" "$signer" "$SIGNERS" "$SOURCES" <<'PY' || exit 1
-import json, re, sys, tomllib
+import json, re, subprocess, sys, tomllib
 path, name, digest, ptype, issuer, signer, repo, ref, signer_sha, signers_file, sources_file = sys.argv[1:]
 try: accepted = {e.get("sha") for e in tomllib.load(open(signers_file, "rb")).get("signer", [])}
 except (OSError, ValueError): print("error: the accepted signer list is unreadable", file=sys.stderr); sys.exit(1)
@@ -131,6 +131,12 @@ except (OSError, ValueError): print("error: the crate source list is unreadable"
 BARE = re.compile(r"([a-z0-9_-]+)-([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)\.crate")
 SUBJECTS_MAX = 512
 def die(m): print("error: attestation of %s: %s" % (name, m), file=sys.stderr); sys.exit(1)
+def repo_id(url):
+    m = re.fullmatch(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", url)
+    if m is None: return None
+    got = subprocess.run(["gh", "api", "repos/" + m.group(1), "--jq", ".id"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    out = got.stdout.strip()
+    return out if got.returncode == 0 and out.isdigit() else None
 try: entries = json.load(open(path))
 except ValueError: die("the verify output is not JSON")
 if not isinstance(entries, list) or not entries: die("the verify output holds no attestation")
@@ -162,7 +168,12 @@ for e in entries:
     if cert.get("buildSignerDigest") != signer_sha: die("signer commit %r is not the one named by the producer (%s)" % (cert.get("buildSignerDigest"), signer_sha))
     if signer_sha not in accepted: die("signer commit %s is not on the accepted signer list of this repository" % signer_sha)
     if cert.get("runnerEnvironment") != "github-hosted": die("runner %r" % cert.get("runnerEnvironment"))
-    if cert.get("sourceRepositoryURI") != repo: die("source repo %r is not the allow-listed repository %s of this crate" % (cert.get("sourceRepositoryURI"), repo))
+    if cert.get("sourceRepositoryURI") != repo:
+        # The certificate names the repository AS IT WAS WHEN IT SIGNED. After a rename the name differs; the repository is the same when its numeric id is
+        # the id of the allow-listed repository (asked now, from the host that holds it). Any other id is another repository and is refused.
+        rid = repo_id(repo)
+        if rid is None or str(cert.get("sourceRepositoryIdentifier")) != rid: die("source repo %r (id %s) is not the allow-listed repository %s of this crate (id %s)" % (cert.get("sourceRepositoryURI"), cert.get("sourceRepositoryIdentifier"), repo, rid))
+        print("note: %s was signed under the former name %s of the same repository (id %s)" % (name, cert.get("sourceRepositoryURI"), rid))
     if cert.get("sourceRepositoryRef") != ref: die("source ref %r is not %s" % (cert.get("sourceRepositoryRef"), ref))
 PY
   n=$((n + 1))

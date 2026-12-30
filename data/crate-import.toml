@@ -652,6 +652,16 @@ version = "0.0.1"
 sha256 = "86c963a2cb8922abf175adc5cdaa9d2bbebc15576c5481b27efc8d85c2ffa078"
 
 [[crate]]
+name = "fs-format-targz"
+version = "0.0.2"
+sha256 = "f438eb315b9d0d2b1a7be0c99aa6021664a2a075b3f7251a01d79b4ff172c544"
+
+[[crate]]
+name = "fs-format-targz"
+version = "0.0.3"
+sha256 = "6406b02ff49f573406e87164e5d7392158d9718b1ea179f10d9c313d86ee288d"
+
+[[crate]]
 name = "fs-geo"
 version = "0.0.1"
 sha256 = "11199cc489bcf1794843c7cfcc7c993955f8b088b85cf20c46a95afb24748bcf"
