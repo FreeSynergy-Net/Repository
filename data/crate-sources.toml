@@ -307,3 +307,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-object-commit-id"
 [[crate]]
 name = "fs-git-credential-helper"
 repository = "https://github.com/FreeSynergy-Net/fs-module-git"
+
+[[crate]]
+name = "fs-git-host-local"
+repository = "https://github.com/FreeSynergy-Net/fs-git-host-local"
+
+[[crate]]
+name = "fs-git-host-github"
+repository = "https://github.com/FreeSynergy-Net/fs-git-host-github"
