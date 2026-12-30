@@ -111,6 +111,10 @@ name = "fs-format-synonyms"
 repository = "https://github.com/FreeSynergy-Net/fs-format-synonyms"
 
 [[crate]]
+name = "fs-format-cargo-index"
+repository = "https://github.com/FreeSynergy-Net/fs-format-cargo-index"
+
+[[crate]]
 name = "fs-format-target"
 repository = "https://github.com/FreeSynergy-Net/fs-format-target"
 
