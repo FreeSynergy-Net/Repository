@@ -60,5 +60,3 @@ Prepared with the help of an AI assistant (Claude).
 ## Crates commit to raw GitHub (crates-commit.yml, Q66)
 1. [x] (done 29.12.: the registry is live on main; a probe with an own Cargo home resolved and built fs-core-value 0.4.0) 28.12. First real run of `crates-commit.yml` with `dry_run` on against an accepted `index-nightly` run (equal runs 52334477643 and 52336067185 of `fs-tool-release` on 505c9a46): read the printed change; then one run without `dry_run`: the folder `crates/` of main holds the tree; then the cargo probe against `sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/` with an own `CARGO_HOME` (resolve and download one crate).
 2. [ ] 28.12. `crates.yml` (Pages deploy of the crates) and the `carry-crates` job of `publish.yml` are obsolete for the crates once the commit path is live: remove them in one head after the parallel week (R4) and the switch (R5); the Pages site keeps `apt/` and `rpm/`.
-
-## Repository names after renames
