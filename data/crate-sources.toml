@@ -299,3 +299,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
 [[crate]]
 name = "fs-core-operators"
 repository = "https://github.com/FreeSynergy-Net/fs-core-operators"
+
+[[crate]]
+name = "fs-object-commit-id"
+repository = "https://github.com/FreeSynergy-Net/fs-object-commit-id"
