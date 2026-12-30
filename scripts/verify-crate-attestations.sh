@@ -171,10 +171,10 @@ for e in entries:
     if cert.get("buildSignerDigest") != signer_sha: die("signer commit %r is not the one named by the producer (%s)" % (cert.get("buildSignerDigest"), signer_sha))
     if signer_sha not in accepted: die("signer commit %s is not on the accepted signer list of this repository" % signer_sha)
     if cert.get("runnerEnvironment") != "github-hosted": die("runner %r" % cert.get("runnerEnvironment"))
-    if cert.get("sourceRepositoryURI") != repo:
-        # The certificate names the repository AS IT WAS WHEN IT SIGNED. After a rename the name differs; the repository is the same when its numeric id is
-        # the id of the allow-listed repository (asked now, from the host that holds it). Any other id is another repository and is refused.
-        rid = repo_id(repo)
+    # The repository is bound by its numeric id on EVERY certificate (also when the name matches): the id of the allow-listed repository, asked now, must be the
+    # id the certificate carries. The certificate names the repository as it was when it signed; after a rename the name differs and the id is what binds.
+    rid = repo_id(repo)
+    if cert.get("sourceRepositoryURI") != repo or rid is None or str(cert.get("sourceRepositoryIdentifier")) != rid:
         if rid is None or str(cert.get("sourceRepositoryIdentifier")) != rid: die("source repo %r (id %s) is not the allow-listed repository %s of this crate (id %s)" % (cert.get("sourceRepositoryURI"), cert.get("sourceRepositoryIdentifier"), repo, rid))
         print("note: %s was signed under the former name %s of the same repository (id %s)" % (name, cert.get("sourceRepositoryURI"), rid))
     if cert.get("sourceRepositoryRef") != ref: die("source ref %r is not %s" % (cert.get("sourceRepositoryRef"), ref))

@@ -126,12 +126,12 @@ mkdir "$T/bin"; printf '%s\n' "FreeSynergy-Net/fs-lib 111" "FreeSynergy-Net/fs-o
 cat > "$T/bin/gh" << F
 #!/usr/bin/env bash
 echo "\$*" >> "$T/gh.log"
-if [[ \$1 == api ]]; then r=\${2#repos/}; id=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f2); [[ -n \$id ]] || exit 1; fn=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f3); printf '%s\\t%s\\n' "\$id" "\${fn:-\$r}"; exit 0; fi
+if [[ \$1 == api ]]; then r=\${2#repos/}; id=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f2); id=\${id:-7000}; fn=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f3); printf '%s\\t%s\\n' "\$id" "\${fn:-\$r}"; exit 0; fi
 [[ \$1 == attestation && \$2 == verify ]] || exit 9
 f=\$3; n=\${f##*/}; d=\$(sha256sum "\$f" | cut -d' ' -f1); b=\${n%.crate}; vers=\${b##*-}; cname=\${b%-*}
 repo=https://github.com/FreeSynergy-Net/\$cname; ref=refs/tags/v\$vers; sd=$SIGNER; subj=self; uri=https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v1.0.0
-rid=\$(grep "^\${repo#https://github.com/} " "$T/repo-ids" | cut -d' ' -f2); rid=\${rid:-0}
-for kv in \$(grep "^\$n " "$T/gh-over" | cut -d' ' -f2-); do case \$kv in repo=*) repo=\${kv#repo=}; rid=\$(grep "^\${repo#https://github.com/} " "$T/repo-ids" | cut -d' ' -f2); rid=\${rid:-0} ;; rid=*) rid=\${kv#rid=} ;; uri=*) uri=\${kv#uri=} ;; subj=*) subj=\${kv#subj=} ;; ref=*) ref=\${kv#ref=} ;; signer=*) sd=\${kv#signer=} ;; esac; done
+rid=\$(grep "^\${repo#https://github.com/} " "$T/repo-ids" | cut -d' ' -f2); rid=\${rid:-7000}
+for kv in \$(grep "^\$n " "$T/gh-over" | cut -d' ' -f2-); do case \$kv in repo=*) repo=\${kv#repo=}; rid=\$(grep "^\${repo#https://github.com/} " "$T/repo-ids" | cut -d' ' -f2); rid=\${rid:-7000} ;; rid=*) rid=\${kv#rid=} ;; uri=*) uri=\${kv#uri=} ;; subj=*) subj=\${kv#subj=} ;; ref=*) ref=\${kv#ref=} ;; signer=*) sd=\${kv#signer=} ;; esac; done
 grep -qxF "\$n" "$T/bad-attest" && { echo "no attestation" >&2; exit 1; }
 grep -qxF "\$n" "$T/bad-digest" && d=0000000000000000000000000000000000000000000000000000000000000000
 subjects=; IFS=, read -ra toks <<< "\$subj"
@@ -254,8 +254,12 @@ refuse "(f3) gh attestation verify refuses one .crate" 'no valid attestation of 
 : > "$T/bad-attest"
 # repository, tag and signer bound to the allow-list (item: ANY org repo may no longer attest ANY crate name)
 : > "$T/gh.log"; echo "fs-lib-1.1.0.crate repo=https://github.com/FreeSynergy-Net/fs-other" > "$T/gh-over"
-mutant skip-repo-bind verify-crate-attestations.sh 's/^    if cert.get("sourceRepositoryURI") != repo:$/    if False:/'
+mutant skip-repo-bind verify-crate-attestations.sh 's/^    if cert.get("sourceRepositoryURI") != repo or rid is None or str(cert.get("sourceRepositoryIdentifier")) != rid:$/    if False:/'
 refuse "(f4) attestation by ANOTHER repository of the organisation than the allow-listed one" 'source repo .*fs-other.* is not the allow-listed repository https://github.com/FreeSynergy-Net/fs-lib' "$M" c_attest "$C"
+# the id is bound on EVERY certificate: the same name with ANOTHER id is refused too (a repository deleted and created again under the name)
+echo "fs-lib-1.1.0.crate rid=333" > "$T/gh-over"
+mutant skip-id-same-name verify-crate-attestations.sh 's/^    if cert.get("sourceRepositoryURI") != repo or rid is None or str(cert.get("sourceRepositoryIdentifier")) != rid:$/    if cert.get("sourceRepositoryURI") != repo:/'
+refuse "(f4a) the same repository name with ANOTHER repository id is refused" 'source repo .*fs-lib.* \(id 333\) is not the allow-listed repository https://github.com/FreeSynergy-Net/fs-lib of this crate \(id 111\)' "$M" c_attest "$C"
 # a renamed repository: the certificate names the former name, the numeric id is the allow-listed repository's (111): accepted; another id: refused
 echo "fs-lib-1.1.0.crate repo=https://github.com/FreeSynergy-Net/fs-lib-old rid=111" > "$T/gh-over"
 if S=$FXS c_attest "$C" > "$T/out" 2>&1 && grep -q "signed under the former name https://github.com/FreeSynergy-Net/fs-lib-old of the same repository (id 111)" "$T/out"; then pass "(f4b) a certificate with the former name and the same repository id is accepted"; else fail "(f4b) former name with the same id refused: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
