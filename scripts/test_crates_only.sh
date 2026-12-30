@@ -122,10 +122,10 @@ serve() { find "$T/www" -mindepth 1 -delete; cp -a "$1/." "$T/www/"; } # serve D
 variant() { rm -rf "$T/v"; cp -a "$T/live" "$T/v"; } # a fresh copy of the live site in $T/v to change
 
 # --- fake gh: `attestation verify FILE ...` prints JSON for the file (bad digest for names in $T/bad-digest, exit 1 for names in $T/bad-attest) -------
-mkdir "$T/bin"; printf '%s\n' "FreeSynergy-Net/fs-lib 111" "FreeSynergy-Net/fs-other 222" > "$T/repo-ids"; : > "$T/bad-digest"; : > "$T/bad-attest"; : > "$T/gh-over"
+mkdir "$T/bin"; printf '%s\n' "FreeSynergy-Net/fs-lib 111" "FreeSynergy-Net/fs-other 222" > "$T/repo-ids"; : > "$T/api-fail"; export FS_ID_RETRY_SLEEP=0; : > "$T/bad-digest"; : > "$T/bad-attest"; : > "$T/gh-over"
 cat > "$T/bin/gh" << F
 #!/usr/bin/env bash
-if [[ \$1 == api ]]; then echo "\$*" >> "$T/gh-api.log"; r=\${2#repos/}; id=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f2); id=\${id:-7000}; fn=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f3); printf '%s\\t%s\\n' "\$id" "\${fn:-\$r}"; exit 0; fi
+if [[ \$1 == api ]]; then echo "\$*" >> "$T/gh-api.log"; r=\${2#repos/}; nf=\$(grep "^\$r " "$T/api-fail" | cut -d' ' -f2); if [[ \${nf:-0} -gt 0 ]]; then grep -v "^\$r " "$T/api-fail" > "$T/api-fail.n"; echo "\$r \$((nf - 1))" >> "$T/api-fail.n"; mv "$T/api-fail.n" "$T/api-fail"; echo "HTTP 502 Bad Gateway" >&2; exit 1; fi; id=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f2); id=\${id:-7000}; fn=\$(grep "^\$r " "$T/repo-ids" | cut -d' ' -f3); printf '%s\\t%s\\n' "\$id" "\${fn:-\$r}"; exit 0; fi
 echo "\$*" >> "$T/gh.log"
 [[ \$1 == attestation && \$2 == verify ]] || exit 9
 f=\$3; n=\${f##*/}; d=\$(sha256sum "\$f" | cut -d' ' -f1); b=\${n%.crate}; vers=\${b##*-}; cname=\${b%-*}
@@ -266,6 +266,20 @@ if S=$FXS c_attest "$C" > "$T/out" 2>&1 && grep -q "signed under the former name
 echo "fs-lib-1.1.0.crate repo=https://github.com/FreeSynergy-Net/fs-lib-old rid=222" > "$T/gh-over"
 mutant skip-id-bind verify-crate-attestations.sh '/^        if rid is None or str(cert.get("sourceRepositoryIdentifier")) != rid: die/d'
 refuse "(f4c) a former name with ANOTHER repository id is refused" 'source repo .*fs-lib-old.* \(id 222\) is not the allow-listed repository https://github.com/FreeSynergy-Net/fs-lib of this crate \(id 111\)' "$M" c_attest "$C"
+# the id lookup: asked ONCE per repository in a run; a failing call is retried three times; a repository that cannot be asked is "could not read" (exit 3), no security finding
+: > "$T/gh-over"; : > "$T/gh-api.log"
+if S=$FXS c_attest "$C" > "$T/out" 2>&1 && [[ $(grep -c 'repos/FreeSynergy-Net/fs-lib ' "$T/gh-api.log") == 1 ]]; then pass "(f4e) the id of a repository is asked once per run, not once per crate"; else fail "(f4e) id lookups: $(grep -c 'repos/FreeSynergy-Net/fs-lib ' "$T/gh-api.log")"; fi
+mutant skip-id-cache verify-crate-attestations.sh 's/cache = os.environ.get("ID_CACHE")/cache = None/'
+: > "$T/gh-api.log"; S=$M c_attest "$C" > "$T/mout" 2>&1; [[ $(grep -c 'repos/FreeSynergy-Net/fs-lib ' "$T/gh-api.log") -gt 1 ]] && pass "(f4e) MUTANT without the cache asks again for every crate" || fail "(f4e) mutant still asks once"
+echo "FreeSynergy-Net/fs-lib 2" > "$T/api-fail"
+if S=$FXS c_attest "$C" > "$T/out" 2>&1; then pass "(f4g) two failed id calls are retried and the third answers"; else fail "(f4g) retry: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
+mutant skip-id-retry verify-crate-attestations.sh 's/for attempt in range(3):/for attempt in range(1):/'
+echo "FreeSynergy-Net/fs-lib 2" > "$T/api-fail"
+if S=$M c_attest "$C" > "$T/mout" 2>&1; then fail "(f4g) mutant without the retry still passes"; else pass "(f4g) MUTANT without the retry fails on two bad answers"; fi
+echo "FreeSynergy-Net/fs-lib 99" > "$T/api-fail"
+S=$FXS c_attest "$C" > "$T/out" 2>&1; rc=$?
+if [[ $rc == 3 ]] && grep -q 'could not read the id of https://github.com/FreeSynergy-Net/fs-lib from GitHub \(3 tries\)' "$T/out"; then pass "(f4h) an id that cannot be read is 'could not read' with exit 3, not a mismatch"; else fail "(f4h) rc=$rc: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
+: > "$T/api-fail"
 # the allow-listed url must itself be the repository's current name: gh follows a rename redirect, so a url that is only an OLD name of another repository answers with another full name
 cp "$T/repo-ids" "$T/repo-ids.keep"; printf '%s\n' "FreeSynergy-Net/fs-lib 111 FreeSynergy-Net/elsewhere" "FreeSynergy-Net/fs-other 222" > "$T/repo-ids"
 echo "fs-lib-1.1.0.crate repo=https://github.com/FreeSynergy-Net/fs-lib-old rid=111" > "$T/gh-over"

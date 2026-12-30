@@ -28,12 +28,12 @@ SOURCES="$here/../data/crate-sources.toml"   # allow-list: crate name -> the ONE
 IMPORTS="$here/../data/crate-import.toml"    # class imported: exact triples (name, version, sha256)
 SIGNERS="$here/../data/accepted-signers.toml"  # the release workflow commits that may sign by commit (never from the producer)
 dir=${1:?usage: verify-crate-attestations.sh DIR}
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; export ID_CACHE=$tmp/ids; mkdir "$ID_CACHE"
 "$here/verify-crates.sh" "$dir" > /dev/null
 "$here/verify-crates.sh" --list "$dir" > "$tmp/list"
 # The plan: every crate gets its class from crates-class.tsv and passes the data checks; prints "A<TAB>ck<TAB>rel<TAB>repo<TAB>tag<TAB>signer" for each crate that needs an attestation
 # and "I<TAB>rel" for each imported crate. Any refusal = exit 1.
-python3 -I - "$dir" "$tmp/list" "$SOURCES" "$IMPORTS" "https://$HOSTNAME_GH/$OWNER/" > "$tmp/plan" <<'PY' || exit 1
+python3 -I - "$dir" "$tmp/list" "$SOURCES" "$IMPORTS" "https://$HOSTNAME_GH/$OWNER/" > "$tmp/plan" <<'PY' || exit $?
 import os, re, sys, tomllib
 root, listfile, sources_f, imports_f, owner_prefix = sys.argv[1:]
 NAME_RE = re.compile(r"[a-z0-9_-]+"); VERS_RE = re.compile(r"[0-9A-Za-z.+-]+"); SHA_RE = re.compile(r"[0-9a-f]{64}"); COMMIT_RE = re.compile(r"[0-9a-f]{40}")
@@ -121,8 +121,8 @@ while IFS=$'\t' read -r kind ck rel repo tag signer; do
     --cert-oidc-issuer "$OIDC_ISSUER" --hostname "$HOSTNAME_GH" --deny-self-hosted-runners --format json > "$tmp/out.json" 2> "$tmp/err" < /dev/null; then
     echo "error: no valid attestation of $OWNER for $rel: $(tail -3 "$tmp/err" | tr '\n' ' ')" >&2; exit 1
   fi
-  python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@" "$repo" "refs/tags/$tag" "$signer" "$SIGNERS" "$SOURCES" <<'PY' || exit 1
-import json, re, subprocess, sys, tomllib
+  python3 -I - "$tmp/out.json" "${rel##*/}" "$ck" "$PREDICATE_TYPE" "$OIDC_ISSUER" "https://$HOSTNAME_GH/$SIGNER_WORKFLOW@" "$repo" "refs/tags/$tag" "$signer" "$SIGNERS" "$SOURCES" <<'PY' || exit $?
+import json, os, re, subprocess, sys, time, tomllib
 path, name, digest, ptype, issuer, signer, repo, ref, signer_sha, signers_file, sources_file = sys.argv[1:]
 try: accepted = {e.get("sha") for e in tomllib.load(open(signers_file, "rb")).get("signer", [])}
 except (OSError, ValueError): print("error: the accepted signer list is unreadable", file=sys.stderr); sys.exit(1)
@@ -132,14 +132,37 @@ BARE = re.compile(r"([a-z0-9_-]+)-([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:
 SUBJECTS_MAX = 512
 def die(m): print("error: attestation of %s: %s" % (name, m), file=sys.stderr); sys.exit(1)
 def repo_id(url):
-    # The numeric id of the repository at `url`, or None. `gh api` follows a rename redirect, so the answer must also name the repository by the
-    # SAME full name as the url: a url that is only an old name of another repository is no allow-listed repository.
+    # The numeric id of the repository at `url` as ("ok", id), ("mismatch", None) or ("unreadable", why). `gh api` follows a rename redirect, so the
+    # answer must also name the repository by the SAME full name as the url: a url that is only an old name of another repository is a mismatch.
+    # A repository that GitHub says is not found is a mismatch (deterministic). A failed call (network, rate limit, server error) is retried three
+    # times and then "unreadable": that is no security finding, the run just could not ask (exit 3, like the nightly's could-not-ask). The answer is
+    # cached per repository in the one run (ID_CACHE), so a repository is asked once, not once per crate.
     m = re.fullmatch(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", url)
-    if m is None: return None
-    got = subprocess.run(["gh", "api", "repos/" + m.group(1), "--jq", '[.id, .full_name] | @tsv'], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    fields = got.stdout.strip().split("\t")
-    if got.returncode != 0 or len(fields) != 2 or not fields[0].isdigit() or fields[1].lower() != m.group(1).lower(): return None
-    return fields[0]
+    if m is None: return ("mismatch", None)
+    full = m.group(1)
+    cache = os.environ.get("ID_CACHE")
+    cfile = os.path.join(cache, full.replace("/", "__")) if cache else None
+    if cfile and os.path.isfile(cfile):
+        kind, _, value = open(cfile).read().partition("\t")
+        return (kind, value or None)
+    why = ""
+    for attempt in range(3):
+        got = subprocess.run(["gh", "api", "repos/" + full, "--jq", '[.id, .full_name] | @tsv'], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        if got.returncode == 0:
+            fields = got.stdout.strip().split("\t")
+            ok = len(fields) == 2 and fields[0].isdigit() and fields[1].lower() == full.lower()
+            result = ("ok", fields[0]) if ok else ("mismatch", None)
+            break
+        why = (got.stderr or got.stdout).strip().replace("\n", " ")[-200:]
+        if "Not Found" in why or "HTTP 404" in why:
+            result = ("mismatch", None)
+            break
+        if attempt < 2: time.sleep(float(os.environ.get("FS_ID_RETRY_SLEEP", "2")) * (attempt + 1))
+    else:
+        return ("unreadable", why)
+    if cfile:
+        with open(cfile, "w") as f: f.write(result[0] + "\t" + (result[1] or ""))
+    return result
 try: entries = json.load(open(path))
 except ValueError: die("the verify output is not JSON")
 if not isinstance(entries, list) or not entries: die("the verify output holds no attestation")
@@ -173,7 +196,9 @@ for e in entries:
     if cert.get("runnerEnvironment") != "github-hosted": die("runner %r" % cert.get("runnerEnvironment"))
     # The repository is bound by its numeric id on EVERY certificate (also when the name matches): the id of the allow-listed repository, asked now, must be the
     # id the certificate carries. The certificate names the repository as it was when it signed; after a rename the name differs and the id is what binds.
-    rid = repo_id(repo)
+    state, rid = repo_id(repo)
+    if state == "unreadable":
+        print("error: attestation of %s: could not read the id of %s from GitHub (3 tries): %s" % (name, repo, rid), file=sys.stderr); sys.exit(3)
     if cert.get("sourceRepositoryURI") != repo or rid is None or str(cert.get("sourceRepositoryIdentifier")) != rid:
         if rid is None or str(cert.get("sourceRepositoryIdentifier")) != rid: die("source repo %r (id %s) is not the allow-listed repository %s of this crate (id %s)" % (cert.get("sourceRepositoryURI"), cert.get("sourceRepositoryIdentifier"), repo, rid))
         print("note: %s was signed under the former name %s of the same repository (id %s)" % (name, cert.get("sourceRepositoryURI"), rid))
