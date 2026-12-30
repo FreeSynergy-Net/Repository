@@ -278,12 +278,12 @@ echo "FreeSynergy-Net/fs-lib 2" > "$T/api-fail"
 if S=$M c_attest "$C" > "$T/mout" 2>&1; then fail "(f4g) mutant without the retry still passes"; else pass "(f4g) MUTANT without the retry fails on two bad answers"; fi
 echo "FreeSynergy-Net/fs-lib 99" > "$T/api-fail"
 S=$FXS c_attest "$C" > "$T/out" 2>&1; rc=$?
-if [[ $rc == 3 ]] && grep -q 'could not read the id of https://github.com/FreeSynergy-Net/fs-lib from GitHub \(3 tries\)' "$T/out"; then pass "(f4h) an id that cannot be read is 'could not read' with exit 3, not a mismatch"; else fail "(f4h) rc=$rc: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
+if [[ $rc == 3 ]] && grep -qF 'could not read the id of https://github.com/FreeSynergy-Net/fs-lib from GitHub (3 tries)' "$T/out"; then pass "(f4h) an id that cannot be read is 'could not read' with exit 3, not a mismatch"; else fail "(f4h) rc=$rc: $(tail -2 "$T/out" | tr '\n' ' ')"; fi
 : > "$T/api-fail"
 # the allow-listed url must itself be the repository's current name: gh follows a rename redirect, so a url that is only an OLD name of another repository answers with another full name
 cp "$T/repo-ids" "$T/repo-ids.keep"; printf '%s\n' "FreeSynergy-Net/fs-lib 111 FreeSynergy-Net/elsewhere" "FreeSynergy-Net/fs-other 222" > "$T/repo-ids"
 echo "fs-lib-1.1.0.crate repo=https://github.com/FreeSynergy-Net/fs-lib-old rid=111" > "$T/gh-over"
-mutant skip-full-name verify-crate-attestations.sh 's/ or fields\[1\].lower() != m.group(1).lower(): return None/: return None/'
+mutant skip-full-name verify-crate-attestations.sh 's/ and fields\[1\].lower() == full.lower()//'
 refuse "(f4d) the allow-listed url is only an old name of ANOTHER repository (gh redirect): refused" 'source repo .* is not the allow-listed repository https://github.com/FreeSynergy-Net/fs-lib of this crate \(id None\)' "$M" c_attest "$C"
 mv "$T/repo-ids.keep" "$T/repo-ids"
 echo "abc-0.1.0.crate ref=refs/tags/v9.9.9" > "$T/gh-over"
