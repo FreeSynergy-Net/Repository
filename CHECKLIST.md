@@ -62,4 +62,3 @@ Prepared with the help of an AI assistant (Claude).
 2. [ ] 28.12. `crates.yml` (Pages deploy of the crates) and the `carry-crates` job of `publish.yml` are obsolete for the crates once the commit path is live: remove them in one head after the parallel week (R4) and the switch (R5); the Pages site keeps `apt/` and `rpm/`.
 
 ## Repository names after renames
-1. [ ] 29.12. The lines of fs-connection-contract (repository fs-connection-root) and of fs-object, fs-objects, fs-core-object-text and fs-core-object-text-icu (repository fs-core-object) keep the repository as at the tag of their attested 0.9.0/0.1.0 releases: the attestation check compares the repository URL exactly. They are release-only (no new version through them). After the tool head with an `attested_as` field (the line names the current repository, the name at the tag is accepted when the numeric repository id matches) lands, move these lines to fs-core-connections and fs-core-objects in one head.
