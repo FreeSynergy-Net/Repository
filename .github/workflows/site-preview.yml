@@ -1,0 +1,122 @@
+# DRAFT - never run yet. The UNSIGNED part of the publish path (step 10): builds the rpm index (createrepo_c over the signed .rpm files of the releases, the packages named by
+# data/rpm-repos.txt) and commits ONLY the index (repodata/, no .rpm bytes) to the branch `site-preview` of this repo. It signs nothing, holds no key and deploys nothing; the final
+# `site` branch (signed metadata through the vault words, commit_files under a lease) replaces this in a later head, see CHECKLIST.md "Publish signs through the vault".
+# workflow_dispatch only; nothing runs on push. NO environment, NO secret, NO key: only the run's own GITHUB_TOKEN.
+# The index names every package by a location under the baseurl https://repository.freesynergy.net/rpm/stable/ (createrepo_c --baseurl): the .rpm bytes stay where they are today (the site); only the index moves.
+# Jobs: build-index (read only: fetch + verify the signed rpm files against the project key, createrepo_c, read the index back: every fetched rpm is listed once) -> commit (the ONLY job with
+# contents: write; runs no script of this repo; ONE commit on top of the old head of `site-preview`, pushed under a lease; a dry run (default) only lists what would change).
+# scripts/check-site-preview-workflow.sh (check.yml) keeps the shape. Pins: the same commit SHAs as in publish.yml.
+name: site-preview
+on:
+  workflow_dispatch:
+    inputs:
+      key_ref:
+        description: "Commit SHA of fs-tool-release from which release-signing-key.asc is read (reviewed commit, not a branch)"
+        required: true
+      dry_run:
+        description: "Dry run: show what would change, do NOT commit or push (on by default)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: site-preview
+  cancel-in-progress: false
+env:
+  KEY_FPR: "16A4A3EE563AEF51FCF0C55DED7B57C4A1904342"
+  RPM_BASEURL: "https://repository.freesynergy.net/rpm/stable/"
+jobs:
+  build-index:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      list_sha: ${{ steps.index.outputs.list_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends rpm gnupg gpgv createrepo-c xz-utils
+      - name: Public project key (fingerprint pinned above)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY_REF: ${{ inputs.key_ref }}
+        run: |
+          set -euo pipefail
+          [[ $KEY_REF =~ ^[0-9a-f]{40}$ ]] || { echo "::error::key_ref must be a full commit SHA"; exit 1; }
+          gh api "repos/FreeSynergy-Net/fs-tool-release/contents/release-signing-key.asc?ref=$KEY_REF" --jq .content | base64 -d > "$RUNNER_TEMP/key.asc"
+      - name: Fetch the signed .rpm files (every repo of data/rpm-repos.txt must yield one, else the run fails)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FETCH_EXT: rpm
+        run: |
+          set -euo pipefail
+          mapfile -t repos < <(scripts/check-repos.sh list data/rpm-repos.txt)
+          for r in "${repos[@]}"; do [[ $r =~ ^fs-[a-z0-9-]+$ ]] || { echo "::error::bad repo name: $r"; exit 1; }; done
+          scripts/fetch-releases.sh all rpms/stable "$RUNNER_TEMP/key.asc" "$KEY_FPR" "${repos[@]}" | tee "$RUNNER_TEMP/fetch-rpm.log"
+          scripts/check-repos.sh taken data/rpm-repos.txt "$RUNNER_TEMP/fetch-rpm.log"
+      - name: Index (createrepo_c with the baseurl) and read it back; keep only repodata/ (no .rpm bytes)
+        id: index
+        run: |
+          set -euo pipefail
+          mkdir -p work/rpm/stable preview/rpm/stable
+          scripts/build-rpm.sh rpms/stable stable work
+          rm -rf work/rpm/stable/repodata
+          createrepo_c --baseurl "$RPM_BASEURL" work/rpm/stable
+          # read back: every fetched .rpm is named by exactly one location line of primary.xml
+          zcat work/rpm/stable/repodata/*-primary.xml.gz > "$RUNNER_TEMP/primary.xml" 2>/dev/null || xzcat work/rpm/stable/repodata/*-primary.xml.* > "$RUNNER_TEMP/primary.xml"
+          for f in rpms/stable/*.rpm; do
+            [ "$(grep -c -F "href=\"$(basename "$f")\"" "$RUNNER_TEMP/primary.xml")" = 1 ] || { echo "::error::$(basename "$f") is not listed exactly once in primary.xml"; exit 1; }
+          done
+          grep -q -F "xml:base=\"${RPM_BASEURL%/}\"" "$RUNNER_TEMP/primary.xml" || { echo "::error::the index does not carry the baseurl"; exit 1; }
+          cp -R work/rpm/stable/repodata preview/rpm/stable/repodata
+          echo "list_sha=$(scripts/assemble-site.sh --list-sha preview)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-preview-index
+          path: preview
+          retention-days: 3
+          if-no-files-found: error
+  commit:
+    # The ONLY job with a write right. It runs no script of this repo: it downloads the verified index, makes ONE commit on top of the old head and pushes it under a lease.
+    needs: [build-index]
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      LIST_SHA: ${{ needs.build-index.outputs.list_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+          ref: main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-preview-index
+          path: preview-in
+      - name: Put the index on top of the old head of site-preview (nothing else of the branch changes)
+        run: |
+          set -euo pipefail
+          [[ -d preview-in/rpm/stable/repodata ]] || { echo "::error::the artifact holds no repodata"; exit 1; }
+          odd=$(find preview-in -mindepth 1 ! -type f ! -type d -print | head -5)
+          [ -z "$odd" ] || { echo "::error::the artifact holds something that is no regular file or folder: $odd"; exit 1; }
+          old=$(git ls-remote origin refs/heads/site-preview | cut -f1)
+          echo "old=$old" >> "$GITHUB_ENV"
+          if [ -n "$old" ]; then git fetch -q --no-tags --depth=1 origin "$old"; git checkout -q --detach "$old"; git rm -r -q --ignore-unmatch rpm; else git checkout -q --orphan site-preview-new; git rm -r -q -f . ; fi
+          mkdir -p rpm/stable
+          cp -R preview-in/rpm/stable/repodata rpm/stable/repodata
+          git add -A -- rpm
+          if git diff --cached --quiet; then echo "::notice::the index already equals the built one: nothing to commit"; exit 0; fi
+          git diff --cached --name-status
+      - name: "Commit and push under a lease (a dry run stops before this step)"
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          git diff --cached --quiet && exit 0
+          git config user.name "FreeSynergy"
+          git config user.email "support@freesynergy.net"
+          git commit -q -m "site-preview: the unsigned rpm index of this run (list sha256 $LIST_SHA; run ${GITHUB_RUN_ID})"
+          git push --force-with-lease=refs/heads/site-preview:"$old" origin HEAD:refs/heads/site-preview
