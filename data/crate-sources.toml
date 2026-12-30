@@ -31,19 +31,19 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-registry"
 
 [[crate]]
 name = "fs-core-object-text"
-repository = "https://github.com/FreeSynergy-Net/fs-core-object"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
 
 [[crate]]
 name = "fs-core-object-text-icu"
-repository = "https://github.com/FreeSynergy-Net/fs-core-object"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
 
 [[crate]]
 name = "fs-object"
-repository = "https://github.com/FreeSynergy-Net/fs-core-object"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
 
 [[crate]]
 name = "fs-objects"
-repository = "https://github.com/FreeSynergy-Net/fs-core-object"
+repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
 
 [[crate]]
 name = "fs-format-targz"
@@ -53,10 +53,10 @@ repository = "https://github.com/FreeSynergy-Net/fs-format-targz"
 name = "fs-os-linux"
 repository = "https://github.com/FreeSynergy-Net/fs-os-linux"
 
-# The released 0.1.0 of fs-connection-contract is an attested release in the index: its line stays, with the repository as it was at the tag, so that the publish check of every crate of the tree keeps passing.
+# The released 0.1.0 of fs-connection-contract is an attested release in the index: its line stays, with the repository as the attestation names it now (the repository was renamed since the tag), so that the publish check of every crate of the tree keeps passing.
 [[crate]]
 name = "fs-connection-contract"
-repository = "https://github.com/FreeSynergy-Net/fs-connection-root"
+repository = "https://github.com/FreeSynergy-Net/fs-core-connections"
 
 [[crate]]
 name = "fs-core-connections"
