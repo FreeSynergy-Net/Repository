@@ -132,11 +132,14 @@ BARE = re.compile(r"([a-z0-9_-]+)-([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:
 SUBJECTS_MAX = 512
 def die(m): print("error: attestation of %s: %s" % (name, m), file=sys.stderr); sys.exit(1)
 def repo_id(url):
+    # The numeric id of the repository at `url`, or None. `gh api` follows a rename redirect, so the answer must also name the repository by the
+    # SAME full name as the url: a url that is only an old name of another repository is no allow-listed repository.
     m = re.fullmatch(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", url)
     if m is None: return None
-    got = subprocess.run(["gh", "api", "repos/" + m.group(1), "--jq", ".id"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    out = got.stdout.strip()
-    return out if got.returncode == 0 and out.isdigit() else None
+    got = subprocess.run(["gh", "api", "repos/" + m.group(1), "--jq", '[.id, .full_name] | @tsv'], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    fields = got.stdout.strip().split("\t")
+    if got.returncode != 0 or len(fields) != 2 or not fields[0].isdigit() or fields[1].lower() != m.group(1).lower(): return None
+    return fields[0]
 try: entries = json.load(open(path))
 except ValueError: die("the verify output is not JSON")
 if not isinstance(entries, list) or not entries: die("the verify output holds no attestation")
