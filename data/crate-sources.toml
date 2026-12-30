@@ -143,6 +143,18 @@ name = "fs-format-css"
 repository = "https://github.com/FreeSynergy-Net/fs-format-css"
 
 [[crate]]
+name = "fs-core-engine"
+repository = "https://github.com/FreeSynergy-Net/fs-core-engine"
+
+[[crate]]
+name = "fs-core-engine-kit"
+repository = "https://github.com/FreeSynergy-Net/fs-core-engine"
+
+[[crate]]
+name = "fs-core-engine-theme"
+repository = "https://github.com/FreeSynergy-Net/fs-core-engine"
+
+[[crate]]
 name = "fs-core-os"
 repository = "https://github.com/FreeSynergy-Net/fs-core-os"
 
