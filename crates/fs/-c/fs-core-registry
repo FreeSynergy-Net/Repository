@@ -1,3 +1,4 @@
 {"cksum":"e3bbe6cce8eb5cb94dcbd897259f218bb745556a7076d479be081e9521839f97","deps":[],"features":{},"links":null,"name":"fs-core-registry","rust_version":"1.95","vers":"0.2.0","yanked":false}
 {"cksum":"bae4f0ac775cf6b679225c98d8f36bf623d741648e0a86cc559d19f02efbcca3","deps":[],"features":{},"links":null,"name":"fs-core-registry","rust_version":"1.95","vers":"0.3.0","yanked":false}
 {"cksum":"0241c1b9b5470a8b550d880e5ebe55b28fd11f81d16049c1529364f7d545fe95","deps":[],"features":{},"links":null,"name":"fs-core-registry","rust_version":"1.95","vers":"0.4.0","yanked":false}
+{"cksum":"73fe11c1b8236a0b4b4a09e85e82a6ae387907414fadee57787b7bf3df4ad51c","deps":[],"features":{},"links":null,"name":"fs-core-registry","rust_version":"1.95","vers":"0.5.0","yanked":false}

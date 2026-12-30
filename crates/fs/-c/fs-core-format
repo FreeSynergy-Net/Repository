@@ -1,0 +1,1 @@
+{"cksum":"b71e4872859c71118e2d8dddcfb9e3696cf29b26a78611da23e3853f3e137715","deps":[{"default_features":true,"features":[],"kind":"normal","name":"fs-core-value","optional":false,"package":null,"registry":null,"req":"^0.4.0","target":null}],"features":{},"links":null,"name":"fs-core-format","rust_version":"1.95","vers":"0.1.0","yanked":false}

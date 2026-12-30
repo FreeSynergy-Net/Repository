@@ -1,3 +1,4 @@
 {"cksum":"60e915372767007507a4e1880a864ab3d7c5b739c723e7ae92ac9dcb9a7ac948","deps":[],"features":{},"links":null,"name":"fs-core-code","rust_version":"1.95","vers":"0.2.0","yanked":false}
 {"cksum":"020c270c66bb8c904b903caa523f6205fbd2ace59666680af645af393a044572","deps":[],"features":{},"links":null,"name":"fs-core-code","rust_version":"1.95","vers":"0.3.0","yanked":false}
 {"cksum":"628189526e8adb6be1f9bb05376d7df9224056e7ac1c6e70ba7dc2a04533f9cd","deps":[],"features":{},"links":null,"name":"fs-core-code","rust_version":"1.95","vers":"0.4.0","yanked":false}
+{"cksum":"0b97bdf2b5b90920627948f929e15b60619a1baf5b60965f0e1840663395a5c4","deps":[{"default_features":true,"features":[],"kind":"normal","name":"fs-core-characters","optional":false,"package":null,"registry":null,"req":"^0.5.0","target":null}],"features":{},"links":null,"name":"fs-core-code","rust_version":"1.95","vers":"0.5.0","yanked":false}
