@@ -339,3 +339,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-groups"
 [[crate]]
 name = "fs-group-service"
 repository = "https://github.com/FreeSynergy-Net/fs-module-groups"
+
+[[crate]]
+name = "fs-format-fsr"
+repository = "https://github.com/FreeSynergy-Net/fs-format-fsr"
+
+[[crate]]
+name = "fs-format-fsf"
+repository = "https://github.com/FreeSynergy-Net/fs-format-fsf"
