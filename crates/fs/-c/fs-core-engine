@@ -1,0 +1,1 @@
+{"cksum":"4fe5afb6cc82dd3f98db4219877e2e4930e166505437fb531afc22a6f1e0f19e","deps":[{"default_features":true,"features":[],"kind":"normal","name":"fs-core-code","optional":false,"package":null,"registry":null,"req":"^0.4.0","target":null}],"features":{},"links":null,"name":"fs-core-engine","rust_version":"1.95","vers":"0.2.1","yanked":false}
