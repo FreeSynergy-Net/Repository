@@ -331,3 +331,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-git-host-local"
 [[crate]]
 name = "fs-git-host-github"
 repository = "https://github.com/FreeSynergy-Net/fs-git-host-github"
+
+[[crate]]
+name = "fs-group"
+repository = "https://github.com/FreeSynergy-Net/fs-module-groups"
+
+[[crate]]
+name = "fs-group-service"
+repository = "https://github.com/FreeSynergy-Net/fs-module-groups"
