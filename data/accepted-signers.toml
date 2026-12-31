@@ -6,3 +6,9 @@
 
 [[signer]]
 sha = "d31aa75d8cef5cf8a90b232835ea85e70825ac09"
+
+# 30.12.2026: the ONE new signer of the library callers (the release workflow at the commit every caller pins after the pin round): the same commit the tool's
+# `data/accepted-release-workflows.toml` accepts with two security rows. The first attested tags signed by it: fs-core-engine 0.2.1 (and kit, theme).
+[[signer]]
+sha = "f40a552bbc3069c587d1866bb2b0dd122070e0cc"
+
