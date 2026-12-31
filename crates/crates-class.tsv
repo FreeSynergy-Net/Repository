@@ -154,9 +154,13 @@ fs-events	0.6.1	imported	f08080c32c96e23382d57e9b4e624272e54041745a887cf084a1534
 fs-events	0.6.19	imported	69c25fe3a19ba1b9e41ebd1a7d99beaa1b111447503154062b8d64a931a234e7	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-events	0.7.18	imported	1069bd1454c85708ab35e40456363e1c464ed5062eca481f2bd3807d02c14d80	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-events	0.8.6	imported	4709e08ef53338d9bc77f0451023cfe8cf0ac1bf32de106468c74ae8b942e5e0	import:247e9faca167d775a5b89721ee59d65df30e61aa
+fs-format-appstream	0.1.1	attested	7fb2ee738d92f37c26345d5e3902b9c874cd95bd228426219ee3bd07265d9f5c	https://github.com/FreeSynergy-Net/fs-format-appstream#v0.1.1#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-format-cargo-index	0.0.1	attested	d9e54e8c0946044f3046a520a6060a95671cc962c7bcf0672f8a19647dec5fd7	https://github.com/FreeSynergy-Net/fs-format-cargo-index#v0.0.1#f40a552bbc3069c587d1866bb2b0dd122070e0cc
+fs-format-command-line	0.1.0	attested	257613188caead3917f774ba53aa05537a25405bf7b3ac213013b91f37825086	https://github.com/FreeSynergy-Net/fs-format-command-line#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-format-css	0.1.1	attested	3685368d832cc2214d5fd9685a10626f2f2795aafee698fed49c1d253b008bff	https://github.com/FreeSynergy-Net/fs-format-css#v0.1.1#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-format-deb	0.0.1	imported	7714fc71890b95e7d1a234e5b43d5ddd7affbc144ce7e5e66d412ceb6de37462	import:247e9faca167d775a5b89721ee59d65df30e61aa
+fs-format-fsf	0.1.0	attested	28bc2075f3a3aeac0d905a76d0e938dfc5510c60bdb16204586a158714eabc6e	https://github.com/FreeSynergy-Net/fs-format-fsf#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
+fs-format-fsr	0.0.1	attested	51dd450c8b44507af75676f8e9b22acbe6e798597cc6ed189c0b9ebeb3e0fe1c	https://github.com/FreeSynergy-Net/fs-format-fsr#v0.0.1#f40a552bbc3069c587d1866bb2b0dd122070e0cc
 fs-format-markdown-tasks	0.0.1	imported	7295f288412f323aae47717aeae8cb46411212e49ef0ca65eca64069f791b1e6	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-format-msi	0.0.1	imported	76d3f3b8d77fda0dd30a5259757d7826062f20be7abd05a73d395b85cf8c67a0	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-format-rpm	0.0.1	imported	3bbe8cbe1a01c1c2ebd666476285946ef2b6631ae58a528dcbf970a8ad6c189e	import:247e9faca167d775a5b89721ee59d65df30e61aa
@@ -569,6 +573,7 @@ fs-os-linux	0.1.0	imported	3f096bfd5e9d5d01c8a6b29c84a7ac5bd51bc9df1f93eb1b9531c
 fs-os-rpm	0.3.0	imported	b52844feeac3c3a886b164241936d4d226932c972b6f6355c027044052639cfb	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-os-rpm	0.4.0	imported	54fe31c175e120d5b327ac4636ec6565fe311b827b1113680c57a7666b8c6370	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-os-unix-peer	0.1.0	attested	40e222c4d788cf8806b9132981118d4804a894eeb62227f97e004f440d43d703	https://github.com/FreeSynergy-Net/fs-os-unix#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
+fs-os-unix-peer	0.2.0	attested	6e0fad32839199e4215ea12b7b05af0082ab196bd0ab09cab25c440827a11e76	https://github.com/FreeSynergy-Net/fs-os-unix#v0.2.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-os-unix-way	0.0.1	imported	05c3e435c3c15d40faabd6a5a4a71215e830fa0100ed69bd20231379cfa0759a	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-person	0.1.0	imported	1b90848c13df56c43516e5afcfbbc19102e4269b00bd169d1c3ae806a735660e	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-person	0.2.1	imported	439abad3e1bc0cfad98e305e35ee7e48173160bb9fd96a08564632d6ada2dcd2	import:247e9faca167d775a5b89721ee59d65df30e61aa
