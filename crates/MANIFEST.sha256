@@ -1,5 +1,5 @@
 46c0282608d012e42fbe86a108eabd57b2e19f52c3943c1da25c375bfc462180  config.json
-c949a20f34399d1b75d5b6e0d597ae95c69e9fabed9df0122cb5ca14f19d9f2a  crates-class.tsv
+63a13a6bf086c86f31bbf709dadf034f77211feaafd7ac98820ec95a21c2d314  crates-class.tsv
 9ef8ec5999311da5ad375de41f8c6cea93f582222705d177e6fc30cd17d06410  fs/-a/fs-actor-kinds
 14d8cdfadef8b2763b07fc046c2412a34379d9f6910d0b8f7b5cca3305cf7c15  fs/-a/fs-agreement-directory
 ad81dc0f5947c574a6bcad2a9e5ff5a905b2e85ef4f41d2f0c51de84926c30c9  fs/-b/fs-ballot
@@ -35,6 +35,14 @@ d26244cd6499b0544ecc48ed16d474d300f3ee678095804955eb30b7ba77a087  fs/-c/fs-core-
 035fb68d246c588536e7be394aa5378ccb11be40215b168bffd1c18d298e99ca  fs/-d/fs-document
 80b86decb680b278de842c1f940bee865db1317d6f99d05f4886e8f4c5c51af6  fs/-d/fs-document-module
 e80ca6ce31c4c4c46e0334da5b37878b7c845911225e80934912dd9e8d08cf1e  fs/-d/fs-document-store
+486cf228a85719d2ffca5067892bfef1eb72dbad65f2c57c2f631a4432fea93e  fs/-d/fs-door-client
+a57f66d1bdbf43cd64bb479204e4a58d412061d67b51cbc9d2647ac4455e9e91  fs/-d/fs-door-guard
+d3ae7923aa297ed353adfa0c3dbfe1a36e7ac924e83ef7d9f58176168145690b  fs/-d/fs-door-keys
+ba424cc84b38592ea0f54c7859112b7af1733471d02716e1f9992cc3c86a71b4  fs/-d/fs-door-plan-key
+6c1120010824d8c57a1a096f1c91bbb64c72737bb82a315099afaab0db9fecaf  fs/-d/fs-door-service
+f1cc4a4b3e4c9f5eaf25fed7748359f0976c563257dfddaf1da449dd5702014c  fs/-d/fs-door-session
+1c4445eabf63fa6097a6296ad2d3a4c266e08871f58a87de675ec05da71f631a  fs/-d/fs-door-signing
+b5253602924f40b2e53aa1e5299226634e2261409bd082732efd04eea32bf8a5  fs/-d/fs-door-wiring
 f9c36dc0c129af4115a3b562b6efe6eb6011e798d7471b4c867bdd57d61b1fe6  fs/-d/fs-drawing-module
 91f0014e472ecfcab8e67690fb739be93b6fa7f5d3fe686eba7910c9390ff876  fs/-d/fs-drawing-store
 58672338ef7c35d31b6caac7f3a34c724db3d33a9bd8ad799f9eb9c773a1fba2  fs/-e/fs-event
@@ -43,6 +51,7 @@ cea36a5c375bbf091a250b79517399fc0164831d15379fa3fea80233a7bfeb05  fs/-e/fs-event
 a30aad96e0ff6d9c8c663e3d5b4232505f80c0f67dde09ad43228b53afbc0444  fs/-f/fs-format-appstream
 7418065c3eb3aef17a097ef4a9f7e17ca5bcac9120d63e15fcd53325525202af  fs/-f/fs-format-cargo-index
 40c1d0aaa18cd135a0b3f9cf133faf013c8ea25627524f01ad9a4f295811d362  fs/-f/fs-format-command-line
+87f0931ea2a5a67709a05a4cc2ac2de6f746d373549b5c04f42c914f8d210020  fs/-f/fs-format-commonmark-links
 e9debc200b58d6209d3cb1149ef3a34af5e7dadfbc6b00c35b0d44dcd6359762  fs/-f/fs-format-css
 ee9df7842aac08f2ab3cc6068c4de22be298c53f7cd4ba61c04900eabdf0d0e1  fs/-f/fs-format-csv
 d317a719f8ec6b65fb25555f6bb3ba3c466aface75bf9a50fe410feb794fe8a2  fs/-f/fs-format-deb
