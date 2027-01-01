@@ -96,6 +96,8 @@ fs-conformance	0.2.1	imported	6f7c426618433e0e0ca3cac02f5992884259db54b5d214b744
 fs-conformance	0.2.5	imported	95008c5838af06f06cb387708251c9cccd63c8fa93df8c35630461aa06abb5d6	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-conformance	0.2.6	imported	5a5498ee1321ea6fcc5d767370b5bff48819de4c0237bc11664ae0dea88e3a29	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-connection-contract	0.1.0	attested	a116245ca022ea170dbfa854578c78200b49978318e7188379c13d8af0dae7d7	https://github.com/FreeSynergy-Net/fs-core-connections#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
+fs-connection-local	0.1.1	attested	f348874fc47b284e31c8729d71004804009ce3497c246d2c27510a896f94f754	https://github.com/FreeSynergy-Net/fs-connection-local#v0.1.1#d31aa75d8cef5cf8a90b232835ea85e70825ac09
+fs-connection-local-contract	0.1.1	attested	29828d0fe53b200312c77f96e8a34b38d027249cd31020f8d33340ab272b4151	https://github.com/FreeSynergy-Net/fs-connection-local#v0.1.1#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-connection-mcp	0.0.1	imported	f9770a3e5d84d941a811c8543090b31185c0b2cb635a73bff96aa2dbda991ecc	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-core-characters	0.5.0	attested	fe216fc71bc91095394be367c77aecad84e59f719ebf5d1b24dce190acee9545	https://github.com/FreeSynergy-Net/fs-core-registry#v0.5.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-core-code	0.2.0	attested	60e915372767007507a4e1880a864ab3d7c5b739c723e7ae92ac9dcb9a7ac948	https://github.com/FreeSynergy-Net/fs-core-registry#v0.2.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
@@ -109,8 +111,11 @@ fs-core-command	0.5.0	attested	17de030e7e30766dbb6e205327bc79444eaecd83f4fd6c3b1
 fs-core-connections	0.2.0	attested	a5c6a50f6446f35509e4ad67a0f1310e7377cad40a01589db65ae4939f703497	https://github.com/FreeSynergy-Net/fs-core-connections#v0.2.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-core-connections	0.3.0	attested	052423ec1ad0965cbe41cfd9106bd314019df5deb19740215c6574aace696588	https://github.com/FreeSynergy-Net/fs-core-connections#v0.3.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-core-engine	0.2.1	attested	4fe5afb6cc82dd3f98db4219877e2e4930e166505437fb531afc22a6f1e0f19e	https://github.com/FreeSynergy-Net/fs-core-engine#v0.2.1#f40a552bbc3069c587d1866bb2b0dd122070e0cc
+fs-core-engine	0.3.0	attested	93d5ba5d364c755cfb0e0147ba96a77ee853f0c92ff13cc501eb7fdd2bdc6163	https://github.com/FreeSynergy-Net/fs-core-engine#v0.3.0#f40a552bbc3069c587d1866bb2b0dd122070e0cc
 fs-core-engine-kit	0.2.1	attested	aafa394ac9a7546a4c07cef4a6eb59029a08624541b8f26c1b0b852ff9e500a5	https://github.com/FreeSynergy-Net/fs-core-engine#v0.2.1#f40a552bbc3069c587d1866bb2b0dd122070e0cc
+fs-core-engine-kit	0.3.0	attested	ba1d7efc3b14d1614e1e1831bdd0eb00f7ae2e1b8b03a373dc066d3cb6f05c5b	https://github.com/FreeSynergy-Net/fs-core-engine#v0.3.0#f40a552bbc3069c587d1866bb2b0dd122070e0cc
 fs-core-engine-theme	0.2.1	attested	e99c184a97a73e787f5c2bffc4813a2e4d6f572b2f3538509e137187c2061ab6	https://github.com/FreeSynergy-Net/fs-core-engine#v0.2.1#f40a552bbc3069c587d1866bb2b0dd122070e0cc
+fs-core-engine-theme	0.3.0	attested	651b55e1fdf39ea686b27abc01a685a3d9076040332955279c9d2e27a1f8a950	https://github.com/FreeSynergy-Net/fs-core-engine#v0.3.0#f40a552bbc3069c587d1866bb2b0dd122070e0cc
 fs-core-format	0.1.0	attested	b71e4872859c71118e2d8dddcfb9e3696cf29b26a78611da23e3853f3e137715	https://github.com/FreeSynergy-Net/fs-core-format#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-core-object-text	0.9.0	attested	271227831b876ad3109d28e97309516bbee4f2ecb313363deecc09f321ac163a	https://github.com/FreeSynergy-Net/fs-core-objects#v0.9.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-core-object-text-icu	0.9.0	attested	8a089d19772e79c295206382927de41124e465ccabde3f310ee328cbbc662174	https://github.com/FreeSynergy-Net/fs-core-objects#v0.9.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
@@ -158,6 +163,7 @@ fs-format-appstream	0.1.1	attested	7fb2ee738d92f37c26345d5e3902b9c874cd95bd22842
 fs-format-cargo-index	0.0.1	attested	d9e54e8c0946044f3046a520a6060a95671cc962c7bcf0672f8a19647dec5fd7	https://github.com/FreeSynergy-Net/fs-format-cargo-index#v0.0.1#f40a552bbc3069c587d1866bb2b0dd122070e0cc
 fs-format-command-line	0.1.0	attested	257613188caead3917f774ba53aa05537a25405bf7b3ac213013b91f37825086	https://github.com/FreeSynergy-Net/fs-format-command-line#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-format-css	0.1.1	attested	3685368d832cc2214d5fd9685a10626f2f2795aafee698fed49c1d253b008bff	https://github.com/FreeSynergy-Net/fs-format-css#v0.1.1#d31aa75d8cef5cf8a90b232835ea85e70825ac09
+fs-format-csv	0.1.0	attested	f9f0b44b96d0eb1fcc80489ab9f20d2e7a853deb8ce5ac50bd9b3772d3b0e2b1	https://github.com/FreeSynergy-Net/fs-format-csv#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-format-deb	0.0.1	imported	7714fc71890b95e7d1a234e5b43d5ddd7affbc144ce7e5e66d412ceb6de37462	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-format-fsf	0.1.0	attested	28bc2075f3a3aeac0d905a76d0e938dfc5510c60bdb16204586a158714eabc6e	https://github.com/FreeSynergy-Net/fs-format-fsf#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-format-fsr	0.0.1	attested	51dd450c8b44507af75676f8e9b22acbe6e798597cc6ed189c0b9ebeb3e0fe1c	https://github.com/FreeSynergy-Net/fs-format-fsr#v0.0.1#f40a552bbc3069c587d1866bb2b0dd122070e0cc
@@ -536,6 +542,7 @@ fs-notification	0.18.0	imported	c0022343be4c67023e66823015108e0ee53af8ea5c1759be
 fs-notification	0.19.0	imported	679b5e225bd17e180e404dd06584173fff2c904ea4ac68df3fa1cd4a2300e05e	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-notification	0.8.1	imported	8f493c1900dc4251875e83888b86a8d35b468867330a15f855dd09f85e43ef98	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-notification	0.9.1	imported	c8285a91bda0700e6291ea6954c72ab151516e2112ef985d539890e97c3a450e	import:247e9faca167d775a5b89721ee59d65df30e61aa
+fs-object	0.10.0	attested	0994c08afef90b285546ee0462a2cbf5c9b7c13834ebda4bb8bca93492893775	https://github.com/FreeSynergy-Net/fs-core-objects#v0.10.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-object	0.7.0	imported	b3c4962ed8ac06d9a9ee25c43806e8b5a0342f55790ce29e7934cef64cd4eede	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-object	0.7.1	imported	076381cbcfef0f0a832f6809336407023545e62836d7b4a3838d135d299b67e4	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-object	0.8.0	imported	022b4082adcbbaa3fc7f63468c797886e69064601fa674fe239083181047f91e	import:247e9faca167d775a5b89721ee59d65df30e61aa
@@ -558,6 +565,7 @@ fs-object-raster	0.1.0	attested	98bc66143992cde28631e0295fa7d656ee1df6f9fd155718
 fs-object-shortcut	0.1.0	attested	11737336eb17e92e8ba0ad247a904b3417a93f243729a901a6f1475339c62442	https://github.com/FreeSynergy-Net/fs-object-shortcut#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-object-stylesheet	0.1.0	attested	8905bdc90d2508c65e8fcf54e456da151ea85c3f7604c0dad426e9f45af68f48	https://github.com/FreeSynergy-Net/fs-object-stylesheet#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-objects	0.1.2	imported	d28744064d6da57fddf21a1872d9b9a7040bcf34c9662349a09c2f3d71e8335f	import:247e9faca167d775a5b89721ee59d65df30e61aa
+fs-objects	0.10.0	attested	1ddda732a324864d5d8a565bd95de217c69c821a9f3628a5b6f2245ebc223114	https://github.com/FreeSynergy-Net/fs-core-objects#v0.10.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-objects	0.2.0	imported	e9b7fcffa0b8ac5088c923853134157b9ee777a43eb4f764815ede726fb6097d	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-objects	0.2.1	imported	a34b3a34b9d72a5a8f18c77764bcff383331b67bc650b81b8231dad3b3fcd770	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-objects	0.3.0	imported	648436373a3d0b40d52eebf15dfa62302f543f6fe51225ac7634451698f8830f	import:247e9faca167d775a5b89721ee59d65df30e61aa

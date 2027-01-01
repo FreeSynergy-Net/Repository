@@ -1,0 +1,1 @@
+{"cksum":"f9f0b44b96d0eb1fcc80489ab9f20d2e7a853deb8ce5ac50bd9b3772d3b0e2b1","deps":[{"default_features":true,"features":[],"kind":"normal","name":"csv","optional":false,"package":null,"registry":"https://github.com/rust-lang/crates.io-index","req":"=1.4.0","target":null}],"features":{},"links":null,"name":"fs-format-csv","rust_version":"1.95","vers":"0.1.0","yanked":false}
