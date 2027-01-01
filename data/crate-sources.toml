@@ -349,10 +349,6 @@ name = "fs-format-fsf"
 repository = "https://github.com/FreeSynergy-Net/fs-format-fsf"
 
 [[crate]]
-name = "fs-format-csv"
-repository = "https://github.com/FreeSynergy-Net/fs-format-csv"
-
-[[crate]]
 name = "fs-workflow"
 repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
 
