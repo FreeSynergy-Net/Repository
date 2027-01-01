@@ -1,5 +1,5 @@
 46c0282608d012e42fbe86a108eabd57b2e19f52c3943c1da25c375bfc462180  config.json
-63a13a6bf086c86f31bbf709dadf034f77211feaafd7ac98820ec95a21c2d314  crates-class.tsv
+3fc84acb708c2c8e758e8492ec3d99da34bc58226bb0c341cb0c4367ad3fc2ad  crates-class.tsv
 9ef8ec5999311da5ad375de41f8c6cea93f582222705d177e6fc30cd17d06410  fs/-a/fs-actor-kinds
 14d8cdfadef8b2763b07fc046c2412a34379d9f6910d0b8f7b5cca3305cf7c15  fs/-a/fs-agreement-directory
 ad81dc0f5947c574a6bcad2a9e5ff5a905b2e85ef4f41d2f0c51de84926c30c9  fs/-b/fs-ballot
@@ -51,12 +51,14 @@ cea36a5c375bbf091a250b79517399fc0164831d15379fa3fea80233a7bfeb05  fs/-e/fs-event
 a30aad96e0ff6d9c8c663e3d5b4232505f80c0f67dde09ad43228b53afbc0444  fs/-f/fs-format-appstream
 7418065c3eb3aef17a097ef4a9f7e17ca5bcac9120d63e15fcd53325525202af  fs/-f/fs-format-cargo-index
 40c1d0aaa18cd135a0b3f9cf133faf013c8ea25627524f01ad9a4f295811d362  fs/-f/fs-format-command-line
-87f0931ea2a5a67709a05a4cc2ac2de6f746d373549b5c04f42c914f8d210020  fs/-f/fs-format-commonmark-links
+a5e426a5ba2bceea946def22e4d517a9bcb9be72e6e4cc50755896d9145ad112  fs/-f/fs-format-commonmark-links
+9bf531666f8658d5a1ed1214b41500082169360f395189243cab999f7d5c76cd  fs/-f/fs-format-commonmark-text
 e9debc200b58d6209d3cb1149ef3a34af5e7dadfbc6b00c35b0d44dcd6359762  fs/-f/fs-format-css
 ee9df7842aac08f2ab3cc6068c4de22be298c53f7cd4ba61c04900eabdf0d0e1  fs/-f/fs-format-csv
 d317a719f8ec6b65fb25555f6bb3ba3c466aface75bf9a50fe410feb794fe8a2  fs/-f/fs-format-deb
 60c56b7f89dbed9075aa011fc9981080d8c8d8e0e29c314d6d5d79a4940203b1  fs/-f/fs-format-fsf
 dd417e1f7ed5a2ae102279b46447c1e4dd00473052a8f238ebe4b1530b872933  fs/-f/fs-format-fsr
+f43d6aea17f2ec063da93d840680498f0a706dc229dfe4d8fd8069f02d543b3f  fs/-f/fs-format-html
 a300ca055ef7b2b58e211d0fbc843a9cb8dc87a2d7b8625f193986664940db54  fs/-f/fs-format-markdown-tasks
 81bcbb6d44a8eb6dbdf532ff0590fc6ba8b8a2c67edfc65dbb5c2e042ecacd35  fs/-f/fs-format-msi
 150aa9e1129c3bebfb44c4bececc350fc81ee51dd21b0c952246f109e25f3f4e  fs/-f/fs-format-rpm
@@ -143,8 +145,10 @@ e580c69ce377538463f033c07975dcb7e7d603b4cc07bf16b9022d9737ad9a24  fs/-m/fs-movie
 38421746ed3102a8cbd6c0b51d4677056119da829a1bc5b27db385fad10c9a7d  fs/-n/fs-notification
 2c88fe35bb2351fdfd56ffa2dadf6929b1357dddd5163029a338c3eb721a9e56  fs/-o/fs-object
 f76e5840d4f0d15f3afc0e2362b17cc09fa45e191ccd44eaef918690e38af788  fs/-o/fs-object-host
+24f8702e9dcc1160ef57bba8004bdd07b5e4f0962c9e45880775f12447f75f5a  fs/-o/fs-object-language-tag
 1c1ade975cabc0905d12cb10a2a9c77a1b16e57180bac9845aa7af8c23ef94fb  fs/-o/fs-object-model
 c6f9767e20c32816766a2549fc3384fe272f97c764831255e24f5660802a7428  fs/-o/fs-object-path
+049e7d58866ac9415f4b9a80a1f2daddb8b8bc548099781432c1d05cff720d88  fs/-o/fs-object-place
 46183002ee52eb8969888ddf17790b7dab91b6f135dd68240f265b3550d3483e  fs/-o/fs-object-raster
 77ebaffb45cd8b4c1d5bc4dfb1382001605fe4666d857a6b0285562a300a41bd  fs/-o/fs-object-shortcut
 9041b10d9744e41a266eaa1063ba4cb8ebcc41d8fd88a92760dcb3b1d2c1fdce  fs/-o/fs-object-stylesheet
