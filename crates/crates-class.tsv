@@ -578,6 +578,8 @@ fs-object-place	0.1.0	attested	83510669187d315291153e493c903b8dc5bb8c46eabdfeb10
 fs-object-raster	0.1.0	attested	98bc66143992cde28631e0295fa7d656ee1df6f9fd155718b4936cf763fa406d	https://github.com/FreeSynergy-Net/fs-object-raster#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-object-shortcut	0.1.0	attested	11737336eb17e92e8ba0ad247a904b3417a93f243729a901a6f1475339c62442	https://github.com/FreeSynergy-Net/fs-object-shortcut#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-object-stylesheet	0.1.0	attested	8905bdc90d2508c65e8fcf54e456da151ea85c3f7604c0dad426e9f45af68f48	https://github.com/FreeSynergy-Net/fs-object-stylesheet#v0.1.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
+fs-object-text	0.1.0	attested	8ee447471bbe0ccb5f64e62cda6a635428cd4d7662db35fd49ebf950db0471be	https://github.com/FreeSynergy-Net/fs-object-text#v0.1.0#f40a552bbc3069c587d1866bb2b0dd122070e0cc
+fs-object-tile	0.1.0	attested	09d2dec0161b17e2d8106cabd46f55502d685117bcad91f90f456ca1a6e69b37	https://github.com/FreeSynergy-Net/fs-object-tile#v0.1.0#f40a552bbc3069c587d1866bb2b0dd122070e0cc
 fs-objects	0.1.2	imported	d28744064d6da57fddf21a1872d9b9a7040bcf34c9662349a09c2f3d71e8335f	import:247e9faca167d775a5b89721ee59d65df30e61aa
 fs-objects	0.10.0	attested	1ddda732a324864d5d8a565bd95de217c69c821a9f3628a5b6f2245ebc223114	https://github.com/FreeSynergy-Net/fs-core-objects#v0.10.0#d31aa75d8cef5cf8a90b232835ea85e70825ac09
 fs-objects	0.2.0	imported	e9b7fcffa0b8ac5088c923853134157b9ee777a43eb4f764815ede726fb6097d	import:247e9faca167d775a5b89721ee59d65df30e61aa
