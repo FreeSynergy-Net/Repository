@@ -131,6 +131,10 @@ name = "fs-format-commonmark-links"
 repository = "https://github.com/FreeSynergy-Net/fs-format-commonmark"
 
 [[crate]]
+name = "fs-format-commonmark-text"
+repository = "https://github.com/FreeSynergy-Net/fs-format-commonmark"
+
+[[crate]]
 name = "fs-format-html"
 repository = "https://github.com/FreeSynergy-Net/fs-format-html"
 
