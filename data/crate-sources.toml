@@ -375,3 +375,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
 [[crate]]
 name = "fs-workflow-run"
 repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-object-grid-layout"
+repository = "https://github.com/FreeSynergy-Net/fs-object-grid-layout"
