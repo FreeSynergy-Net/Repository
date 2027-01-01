@@ -387,3 +387,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-object-language-tag"
 [[crate]]
 name = "fs-object-place"
 repository = "https://github.com/FreeSynergy-Net/fs-object-place"
+
+[[crate]]
+name = "fs-object-tile"
+repository = "https://github.com/FreeSynergy-Net/fs-object-tile"
