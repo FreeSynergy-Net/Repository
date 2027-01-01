@@ -395,3 +395,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-object-tile"
 [[crate]]
 name = "fs-object-text"
 repository = "https://github.com/FreeSynergy-Net/fs-object-text"
+
+[[crate]]
+name = "fs-object-amount"
+repository = "https://github.com/FreeSynergy-Net/fs-object-amount"
