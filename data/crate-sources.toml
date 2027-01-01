@@ -379,3 +379,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
 [[crate]]
 name = "fs-workflow-run"
 repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+
+[[crate]]
+name = "fs-object-language-tag"
+repository = "https://github.com/FreeSynergy-Net/fs-object-language-tag"
+
+[[crate]]
+name = "fs-object-place"
+repository = "https://github.com/FreeSynergy-Net/fs-object-place"
