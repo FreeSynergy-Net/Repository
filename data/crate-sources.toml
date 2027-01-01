@@ -310,7 +310,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
 
 [[crate]]
 name = "fs-format-mf2"
-repository = "https://github.com/FreeSynergy-Net/fs-core-objects"
+repository = "https://github.com/FreeSynergy-Net/fs-format-mf2"
 
 [[crate]]
 name = "fs-core-characters"
